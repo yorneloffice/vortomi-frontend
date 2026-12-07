@@ -1,7 +1,9 @@
 # Railway (Railpack) serves the built panel with Caddy and reads this file instead of its default.
-# The server's routes go to vortomi-backend over Railway's private network, so the browser sees a
-# single origin (the panel calls /api on its own address) and the backend needs no public domain.
-# BACKEND_URL: the backend's private address, e.g. http://vortomi-backend.railway.internal:3100
+# The server's routes go to vortomi-backend, so the browser sees a single origin (the panel calls
+# /api on its own address).
+# BACKEND_URL: the backend's address. Either its private one, when both live in the same Railway
+# project (http://vortomi-backend.railway.internal:3100), or its public one when they do not
+# (https://vortomi-backend-production.up.railway.app, with https: Railway redirects http).
 
 {
 	admin off
@@ -32,6 +34,9 @@
 	@backend path /api/* /webhooks/*
 	handle @backend {
 		reverse_proxy {$BACKEND_URL} {
+			# The backend's own host name, not the panel's: Railway's edge routes a public address
+			# by it (harmless on the private network).
+			header_up Host {http.reverse_proxy.upstream.host}
 			# Server-sent events: pass each one on at once instead of buffering.
 			flush_interval -1
 		}
