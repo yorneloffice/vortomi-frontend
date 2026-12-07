@@ -24,6 +24,8 @@ export class Workspace {
 
   // Every list is scoped to the active company, the same rule the backend enforces with tenant_id.
   readonly channels = this.scoped(() => this.directory.channels());
+  /** The numbers Vortomi still works with: not those the company took out (mockup web-54). */
+  readonly liveChannels = computed(() => this.channels().filter((c) => c.statusReason !== 'removed'));
   readonly tags = this.scoped(() => this.company.tags.rows());
   readonly quickReplies = this.scoped(() => this.company.quickReplies.rows());
   readonly templates = this.scoped(() => this.company.templates.rows());

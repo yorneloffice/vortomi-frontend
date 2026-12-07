@@ -48,11 +48,11 @@ export class ContactImportDialog {
   /** Saving the rows: the dialog waits with the circle on its button. */
   protected readonly importing = signal(false);
   protected readonly channelOptions = computed<MenuOption[]>(() =>
-    this.workspace.channels().map((c) => ({ value: c.id, label: c.label + ' · ' + c.displayNumber })),
+    this.workspace.liveChannels().map((c) => ({ value: c.id, label: c.label + ' · ' + c.displayNumber })),
   );
   protected readonly fieldOptions: MenuOption[] = (['name', 'phone', 'tags', 'ignore'] as ImportField[]).map((f) => ({ value: f, label: FIELD_LABEL[f] }));
 
-  protected readonly targetChannel = computed(() => this.channelId() || this.workspace.channels()[0]?.id || '');
+  protected readonly targetChannel = computed(() => this.channelId() || this.workspace.liveChannels()[0]?.id || '');
   protected readonly analysis = computed(() =>
     this.header().length
       ? analyzeImport(this.dataRows(), this.mapping(), this.contacts.all(), this.targetChannel(), this.workspace.tags())

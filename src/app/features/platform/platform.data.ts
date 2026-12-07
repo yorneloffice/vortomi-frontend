@@ -26,6 +26,7 @@ import { newId } from '../../shared/api/mock-db';
 import { type MetaSpend, estimateSpend } from '../../shared/billing/meta-pricing';
 import { calendarDay } from '../../shared/format/date-time';
 import { type AlertReport, sampleAlertReport } from './platform-alerts';
+import type { RemovalChoice } from '../../shared/channels/disconnect-number.rules';
 import { PlatformRemote, type TenantFields } from './platform-remote';
 
 /** Changing a number asks Meta: the sample data (preview) cannot. */
@@ -119,7 +120,8 @@ export class PlatformData {
         memberCount:
           members?.get(tenant.id) ?? this.directory.memberships().filter((m) => m.tenantId === tenant.id && m.status === 'active').length,
         usage: ownUsage.length ? estimateSpend(ownUsage) : null,
-        channelStatus: worst(own.map((c) => c.status), STATUS_RANK),
+        // A number the company took out of Vortomi is not a problem of the company.
+        channelStatus: worst(own.filter((c) => c.statusReason !== 'removed').map((c) => c.status), STATUS_RANK),
         worstQuality: worst(own.map((c) => c.qualityRating), QUALITY_RANK),
       };
     });
@@ -316,6 +318,18 @@ export class PlatformData {
     if (!this.remote) return SERVER_ONLY;
     try {
       await this.remote.replaceNumber(tenantId, channelId, { ...change, wabaId: change.wabaId.replace(/\D/g, ''), accessToken: change.accessToken.trim() });
+      await Promise.all([this.load(), this.loadDetail(tenantId)]);
+      return null;
+    } catch (error) {
+      return toApiFailure(error).message;
+    }
+  }
+
+  /** Takes a number out of Vortomi for the company (mockup web-54). Resolves to an error message, or null. */
+  async disconnectNumber(tenantId: Id, channelId: Id, choice: RemovalChoice): Promise<string | null> {
+    if (!this.remote) return SERVER_ONLY;
+    try {
+      await this.remote.disconnectNumber(tenantId, channelId, choice);
       await Promise.all([this.load(), this.loadDetail(tenantId)]);
       return null;
     } catch (error) {

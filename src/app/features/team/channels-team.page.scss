@@ -21,8 +21,10 @@
   gap: 10px;
 }
 
+// A long state («Desconectado por la empresa») drops below instead of breaking the number in two.
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 
@@ -34,6 +36,7 @@
   span {
     font-size: 12.5px;
     color: var(--color-text-muted);
+    white-space: nowrap;
   }
 
   app-pill {
@@ -80,4 +83,27 @@ dt {
 dd {
   font-weight: 600;
   text-align: right;
+}
+
+// «Editar nombre» on the left, «Desconectar de Vortomi» apart on the right: not pressed by mistake.
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.foot.end {
+  justify-content: flex-end;
+}
+
+.link.danger {
+  color: var(--color-danger-text);
+}
+
+// A number the company took out of Vortomi: greyed, its history kept.
+.out .ic {
+  background: var(--color-surface-muted);
+  color: var(--color-text-faint);
 }

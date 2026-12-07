@@ -19,6 +19,8 @@ import { failIf } from './fail-if';
 import { type MemberRow, PlatformData, type PlatformInvitation } from './platform.data';
 import { TenantEditDialog } from './tenant-edit.dialog';
 import { ChangeNumberDialog } from './change-number.dialog';
+import { DisconnectNumberDialog } from '../../shared/channels/disconnect-number.dialog';
+import type { RemovalChoice } from '../../shared/channels/disconnect-number.rules';
 import { ActivityChart } from './activity-bars';
 import { TenantInsightsData } from './tenant-insights.data';
 import type { SetupStep, TenantDetailInsights } from './tenant-insights.remote';
@@ -43,7 +45,7 @@ const SETUP_TEXT: Record<SetupStep, { title: string; detail?: (count: number) =>
 /** One company seen from the console: data, numbers, team, usage and audit. No conversations. */
 @Component({
   selector: 'app-tenant-detail-page',
-  imports: [RouterLink, Avatar, Icon, Pill, ResetLinkDialog, RowMenu, Skeleton, InvitationLinkDialog, TenantEditDialog, ChangeNumberDialog, ActivityChart, TenantSubscriptionBox],
+  imports: [RouterLink, Avatar, Icon, Pill, ResetLinkDialog, RowMenu, Skeleton, InvitationLinkDialog, TenantEditDialog, ChangeNumberDialog, DisconnectNumberDialog, ActivityChart, TenantSubscriptionBox],
   templateUrl: './tenant-detail.page.html',
   styleUrl: './tenant-detail.page.scss',
 })
@@ -68,6 +70,10 @@ export class TenantDetailPage {
   protected readonly editing = signal(false);
   /** The number whose «Cambiar número» is open. */
   protected readonly changing = signal<ChannelAccount | null>(null);
+  /** The number whose «Desconectar de Vortomi» window is open (mockup web-54). */
+  protected readonly disconnecting = signal<ChannelAccount | null>(null);
+  protected readonly removing = signal(false);
+  protected readonly removeError = signal<string | null>(null);
   /** The number being read again from Meta. */
   protected readonly refreshing = signal<string | null>(null);
   /** This company's people and invitations arrived (they come apart from the list). */
@@ -221,6 +227,31 @@ export class TenantDetailPage {
     const failure = await this.data.refreshNumber(id, channel.id);
     this.refreshing.set(null);
     this.toaster.show(failure ?? `Número ${channel.label} actualizado desde Meta`, failure ? 'info' : 'success');
+  }
+
+  /** «7 dic 2026 · Laura Méndez»: when and who took it out of Vortomi. */
+  protected removedLine(channel: ChannelAccount): string {
+    return [channel.statusChangedAt ? this.date(channel.statusChangedAt) : '', channel.removedByName].filter(Boolean).join(' · ');
+  }
+
+  protected askDisconnect(channel: ChannelAccount): void {
+    this.removeError.set(null);
+    this.disconnecting.set(channel);
+  }
+
+  protected closeDisconnect(): void {
+    if (!this.removing()) this.disconnecting.set(null);
+  }
+
+  protected async disconnect(tenantId: string, channel: ChannelAccount, choice: RemovalChoice): Promise<void> {
+    if (this.removing()) return;
+    this.removing.set(true);
+    this.removeError.set(null);
+    const failure = await this.data.disconnectNumber(tenantId, channel.id, choice);
+    this.removing.set(false);
+    if (failure) return this.removeError.set(failure);
+    this.disconnecting.set(null);
+    this.toaster.show(choice.history === 'delete' ? `${channel.label} desconectado. Sus conversaciones se borraron.` : `${channel.label} desconectado. Sus conversaciones quedan como historial.`);
   }
 
   protected onNumberChanged(kind: 'number' | 'token'): void {

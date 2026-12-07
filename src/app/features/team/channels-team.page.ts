@@ -3,6 +3,8 @@ import { Session } from '../../core/session';
 import { Workspace } from '../../core/workspace';
 import { CHANNEL_STATUS, QUALITY } from '../../shared/api/labels';
 import type { ChannelAccount } from '../../shared/api/models';
+import { DisconnectNumberDialog } from '../../shared/channels/disconnect-number.dialog';
+import type { RemovalChoice } from '../../shared/channels/disconnect-number.rules';
 import { formatShortDate } from '../../shared/format/date-time';
 import { ColorPicker } from '../../shared/ui/color-picker';
 import { Dialog } from '../../shared/ui/dialog';
@@ -20,7 +22,7 @@ import { TeamSection } from './team-section';
  */
 @Component({
   selector: 'app-channels-team-page',
-  imports: [ColorPicker, ConnectWhatsappCard, Dialog, Icon, Pill, TeamSection],
+  imports: [ColorPicker, ConnectWhatsappCard, Dialog, DisconnectNumberDialog, Icon, Pill, TeamSection],
   templateUrl: './channels-team.page.html',
   styleUrls: ['./team-titles.scss', './channels-team.page.scss'],
 })
@@ -34,6 +36,10 @@ export class ChannelsTeamPage {
   protected readonly labels = { channel: CHANNEL_STATUS, quality: QUALITY };
   protected readonly channelForm = signal<{ channel: ChannelAccount; label: string; color: string } | null>(null);
   protected readonly savingChannel = signal(false);
+  /** The number whose «Desconectar de Vortomi» window is open (mockup web-54). */
+  protected readonly disconnecting = signal<ChannelAccount | null>(null);
+  protected readonly removing = signal(false);
+  protected readonly removeError = signal<string | null>(null);
 
   protected billingUrl(channel: ChannelAccount): string {
     return metaBillingUrl(channel.wabaId);
@@ -55,6 +61,34 @@ export class ChannelsTeamPage {
       if (outcome.kind === 'connected') this.toaster.show(`Conexión de ${outcome.result.displayNumber} renovada`);
       else if (outcome.kind === 'error') this.toaster.show(outcome.message, 'info');
     });
+  }
+
+  /** «7 dic 2026 · Laura Méndez»: when and who took it out of Vortomi. */
+  protected removedLine(channel: ChannelAccount): string {
+    const day = channel.statusChangedAt ? formatShortDate(channel.statusChangedAt, this.session.timezone()) : '';
+    return [day, channel.removedByName].filter(Boolean).join(' · ') || '—';
+  }
+
+  protected askDisconnect(channel: ChannelAccount): void {
+    this.removeError.set(null);
+    this.disconnecting.set(channel);
+  }
+
+  protected closeDisconnect(): void {
+    if (!this.removing()) this.disconnecting.set(null);
+  }
+
+  protected async disconnect(channel: ChannelAccount, choice: RemovalChoice): Promise<void> {
+    if (this.removing()) return;
+    this.removing.set(true);
+    this.removeError.set(null);
+    const error = await this.team.disconnectChannel(channel.id, choice);
+    this.removing.set(false);
+    if (error) return this.removeError.set(error);
+    this.disconnecting.set(null);
+    this.toaster.show(
+      choice.history === 'delete' ? `${channel.label} desconectado. Sus conversaciones se borraron.` : `${channel.label} desconectado. Sus conversaciones quedan como historial.`,
+    );
   }
 
   protected approvedTemplates(): number {

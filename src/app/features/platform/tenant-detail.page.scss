@@ -208,6 +208,13 @@
     flex-direction: column;
     gap: 6px;
   }
+
+  // Apart from the other actions and in red: it takes the number out of Vortomi (mockup web-54).
+  .link.danger {
+    margin-top: 6px;
+    color: var(--color-danger-text);
+    font-size: 12.5px;
+  }
 }
 
 .facts {

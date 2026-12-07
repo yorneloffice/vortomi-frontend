@@ -22,6 +22,10 @@ describe('channelNotices', () => {
     expect(channelNotices([channel()], true)).toEqual([]);
   });
 
+  it('says nothing about a number the company itself took out of Vortomi (its card says so)', () => {
+    expect(channelNotices([channel({ status: 'disconnected', statusReason: 'removed' })], true)).toEqual([]);
+  });
+
   it('warns about a disconnected number and tells each role who fixes it', () => {
     const [admin] = channelNotices([channel({ status: 'disconnected' })], true);
     const [agent] = channelNotices([channel({ status: 'disconnected' })], false);

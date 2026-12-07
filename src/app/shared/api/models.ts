@@ -83,7 +83,9 @@ export type ChannelStatusReason =
   | 'banned'
   | 'ban_scheduled'
   | 'restricted'
-  | 'account_deleted';
+  | 'account_deleted'
+  /** The company itself took it out of Vortomi (mockup web-54): its conversations are history. */
+  | 'removed';
 export type QualityRating = 'high' | 'medium' | 'low';
 
 export interface ChannelAccount {
@@ -96,6 +98,10 @@ export interface ChannelAccount {
   status: ChannelStatus;
   /** Why it is disconnected or restricted (Meta's account_update); null while connected. */
   statusReason?: ChannelStatusReason | null;
+  /** Since when it is in that state. */
+  statusChangedAt?: IsoDate | null;
+  /** Who took it out of Vortomi (statusReason 'removed'). */
+  removedByName?: string | null;
   qualityRating: QualityRating;
   /** New customers per day Meta allows this number to contact. */
   messagingTier: number;

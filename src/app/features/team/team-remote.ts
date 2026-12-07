@@ -3,6 +3,7 @@ import { ApiClient } from '../../core/api/api-client';
 import type { ApiInvitation, ApiList, ApiSignupLaunch, ApiSignupResult, ApiTeamMember } from '../../shared/api/contract';
 import { toTeamMember } from '../../shared/api/mappers';
 import type { Id, Membership, TenantRole, User } from '../../shared/api/models';
+import type { RemovalChoice } from '../../shared/channels/disconnect-number.rules';
 
 export interface MemberAccess {
   role: TenantRole;
@@ -52,6 +53,11 @@ export class TeamRemote {
 
   renameChannel(tenantId: Id, channelId: Id, label: string): Promise<unknown> {
     return this.api.put(this.api.company(tenantId, `channels/${encodeURIComponent(channelId)}`), { label });
+  }
+
+  /** Takes the number out of Vortomi (mockup web-54); admins only, the server checks the digits too. */
+  disconnectChannel(tenantId: Id, channelId: Id, choice: RemovalChoice): Promise<unknown> {
+    return this.api.post(this.api.company(tenantId, `channels/${encodeURIComponent(channelId)}/disconnect`), choice);
   }
 
   /** Whether «Conectar WhatsApp» is offered, and what Meta's window needs. */

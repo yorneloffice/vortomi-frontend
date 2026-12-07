@@ -200,3 +200,17 @@
   background: var(--color-primary-soft);
   color: var(--color-primary-text);
 }
+
+// Its number was taken out of Vortomi (mockup web-54): history only, where the composer was.
+.history-only {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 18px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  --icon-size: 16px;
+}

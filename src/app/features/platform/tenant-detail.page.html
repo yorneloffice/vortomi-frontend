@@ -84,7 +84,12 @@
               <div class="info">
                 <b>{{ channel.label }} · {{ channel.displayNumber }}</b>
                 <div class="line">
+                  @if (channel.statusReason === 'removed') {
+                    <app-pill [dot]="true">Desconectado por la empresa</app-pill>
+                    <small class="muted">{{ removedLine(channel) }}</small>
+                  } @else {
                   <app-pill [tone]="labels.channel[channel.status].tone" [dot]="true">{{ labels.channel[channel.status].text }}</app-pill>
+                  }
                   @if (facts?.coexistence) {
                     <app-pill tone="blue">También en el teléfono del dueño</app-pill>
                   }
@@ -116,12 +121,17 @@
                 }
               </div>
               <div class="acts">
+                @if (channel.statusReason === 'removed') {
+                  <button type="button" class="btn btn--sm" (click)="askDisconnect(channel)"><app-icon name="trash" /><span>Borrar sus conversaciones</span></button>
+                } @else {
                 @if (channel.status === 'disconnected') {
                   <button type="button" class="btn btn--sm" (click)="requestReconnect(channel)"><span>Pedir reconexión</span></button>
                 }
                 <button type="button" class="btn btn--sm" [disabled]="refreshing() === channel.id" [attr.aria-busy]="refreshing() === channel.id"
                   (click)="refreshNumber(channel)" aria-label="Actualizar el número desde Meta"><app-icon name="swap" /><span>Actualizar</span></button>
                 <button type="button" class="btn btn--sm" (click)="changing.set(channel)"><app-icon name="edit" /><span>Cambiar número o clave</span></button>
+                <button type="button" class="link danger" (click)="askDisconnect(channel)">Desconectar de Vortomi</button>
+                }
               </div>
             </div>
           } @empty {
@@ -257,6 +267,10 @@
 
 @if (row(); as r) {
   <app-tenant-edit-dialog [tenant]="r.tenant" [open]="editing()" (closed)="editing.set(false)" (saved)="onSaved()" />
+  @if (disconnecting(); as channel) {
+    <app-disconnect-number-dialog [open]="true" [historyOnly]="channel.statusReason === 'removed'" [number]="{ label: channel.label, displayNumber: channel.displayNumber, coexistence: channelFacts(channel.id)?.coexistence ?? channel.coexistence }"
+      [saving]="removing()" [error]="removeError()" (confirmed)="disconnect(r.tenant.id, channel, $event)" (closed)="closeDisconnect()" />
+  }
   @if (changing(); as channel) {
     <app-change-number-dialog [tenantId]="r.tenant.id" [channel]="channel" [open]="true" (closed)="changing.set(null)" (changed)="onNumberChanged($event)" />
   }

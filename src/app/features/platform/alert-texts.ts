@@ -36,6 +36,7 @@ const DISCONNECTED: Record<string, string> = {
   ban_scheduled: 'Meta anunció que va a bloquear el número.',
   restricted: 'Meta restringió el número.',
   account_deleted: 'Se eliminó su cuenta de WhatsApp.',
+  removed: 'La empresa lo quitó de Vortomi.',
 };
 
 export function alertCopy(alert: PlatformAlert): AlertCopy {

@@ -47,6 +47,7 @@
 <app-conversation-orders [conversationId]="conversation().id" [version]="conversation().lastMessageAt + (conversation().handoffReason ?? '')" />
 
 <div class="timeline" #scroller (scroll)="onScroll()">
+  @if (channel()?.statusReason !== 'removed') {
   <div class="window" [class.closed]="!window().isOpen">
     <app-icon name="clock" />
     @if (window().isOpen) {
@@ -55,6 +56,7 @@
       Ventana de 24 h cerrada · solo se puede escribir con plantilla
     }
   </div>
+  }
 
   @if (loadingTimeline()) {
     <app-skeleton kind="chat" [rows]="5" />
@@ -85,6 +87,12 @@
   }
 </div>
 
+@if (channel()?.statusReason === 'removed') {
+  <p class="history-only">
+    <app-icon name="lock" />
+    <span>Este número se desconectó de Vortomi. La conversación queda como historial: ya no se puede escribir desde aquí.</span>
+  </p>
+} @else {
 <app-message-composer
   [conversationId]="conversation().id"
   [windowOpen]="window().isOpen"
@@ -96,3 +104,4 @@
   (template)="onTemplate($event)"
   (product)="onProduct($event)"
 />
+}

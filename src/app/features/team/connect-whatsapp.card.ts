@@ -187,21 +187,8 @@ type Connected = Extract<ConnectResult, { kind: 'connected' }>;
         margin-top: 6px;
       }
     }
-    .btn--whatsapp {
-      background: var(--color-whatsapp);
-      border-color: var(--color-whatsapp);
-      color: var(--color-on-whatsapp);
-      gap: 8px;
-      --icon-size: 18px;
-      // The global .btn hover tints the label; this one stays white, only the green darkens.
-      &:hover:not(:disabled) {
-        background: var(--color-whatsapp-strong);
-        border-color: var(--color-whatsapp-strong);
-        color: var(--color-on-whatsapp);
-      }
-      &.btn--lg {
-        --icon-size: 20px;
-      }
+    .btn--whatsapp.btn--lg {
+      --icon-size: 20px;
     }
     .secure {
       display: flex;

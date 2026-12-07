@@ -119,6 +119,9 @@ const MESSAGES: Record<string, string> = {
   // Team and invitations
   member_not_found: 'Esa persona ya no está en el equipo.',
   channel_not_found: 'Ese número ya no está en la empresa.',
+  channel_digits_mismatch: 'Esos no son los 4 últimos dígitos del número. Revísalos y prueba otra vez.',
+  channel_already_removed: 'Ese número ya estaba desconectado de Vortomi.',
+  channel_removed: 'Este número se desconectó de Vortomi: la conversación queda como historial y ya no se puede escribir desde aquí.',
   unknown_channel: 'Uno de los números no es de esta empresa.',
   last_admin: 'La empresa no puede quedarse sin administración. Nombra a otra persona antes.',
   cannot_disable_self: 'No puedes desactivarte a ti mismo.',

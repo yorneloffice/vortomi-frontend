@@ -55,8 +55,12 @@ export class ContactDetailPage {
   protected readonly isNew = computed(() => !this.contactId());
   /** The contacts are still being read: a skeleton, not "no existe". */
   protected readonly loading = computed(() => !this.contacts.ready() || this.contacts.loading());
+  // A new contact goes on a number Vortomi still works with; an existing one shows its own, even taken out.
   protected readonly channelOptions = computed<MenuOption[]>(() =>
-    this.workspace.channels().map((c) => ({ value: c.id, label: c.label + ' · ' + c.displayNumber })),
+    this.workspace
+      .channels()
+      .filter((c) => c.statusReason !== 'removed' || c.id === this.contact()?.channelAccountId)
+      .map((c) => ({ value: c.id, label: c.label + ' · ' + c.displayNumber })),
   );
   protected readonly ownerOptions = computed<MenuOption[]>(() => [
     { value: '', label: 'Sin responsable' },
@@ -102,7 +106,7 @@ export class ContactDetailPage {
   constructor() {
     effect(() => {
       const contact = this.contact();
-      const firstChannel = this.workspace.channels()[0]?.id ?? '';
+      const firstChannel = this.workspace.liveChannels()[0]?.id ?? '';
       untracked(() => {
         this.model.set({
           name: contact?.name ?? '',

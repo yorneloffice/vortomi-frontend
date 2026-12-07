@@ -130,6 +130,10 @@ export class Directory {
     this.channels.update((rows) => [...rows, channel]);
   }
 
+  removeChannel(id: Id): void {
+    this.channels.update((rows) => rows.filter((c) => c.id !== id));
+  }
+
   updateChannel(id: Id, patch: Partial<ChannelAccount>): void {
     this.channels.update((rows) => replaceWhere(rows, (c) => c.id === id, patch));
   }

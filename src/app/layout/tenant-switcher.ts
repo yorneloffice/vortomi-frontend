@@ -47,7 +47,7 @@ export class TenantSwitcher {
   protected readonly canSwitch = computed(() => this.session.myTenants().length > 1);
 
   protected readonly summary = computed(() => {
-    const numbers = this.workspace.channels().length;
+    const numbers = this.workspace.liveChannels().length;
     const agents = this.workspace.activeTeam().length;
     return `${numbers} ${numbers === 1 ? 'número' : 'números'} · ${agents} ${agents === 1 ? 'persona' : 'personas'}`;
   });

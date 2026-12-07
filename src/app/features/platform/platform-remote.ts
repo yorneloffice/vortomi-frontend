@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiClient } from '../../core/api/api-client';
 import type { ApiInvitation, ApiIssuedReset, ApiList, ApiPlatformAlertReport, ApiPlatformTenant, ApiPlatformTenantDetail, ApiUsageRow, ApiWabaLookup } from '../../shared/api/contract';
+import type { RemovalChoice } from '../../shared/channels/disconnect-number.rules';
 import type { Id, TenantPlan } from '../../shared/api/models';
 
 export interface TenantFields {
@@ -89,6 +90,11 @@ export class PlatformRemote {
   /** Points the number at another one of Meta (a number connected by mistake, or the real one). */
   replaceNumber(tenantId: Id, channelId: Id, change: { wabaId: string; phoneNumberId: string; accessToken: string }): Promise<{ displayNumber: string; subscribed: boolean }> {
     return this.api.put(this.path(tenantId, `channels/${encodeURIComponent(channelId)}`), change);
+  }
+
+  /** Takes the number out of Vortomi for the company (mockup web-54). */
+  disconnectNumber(tenantId: Id, channelId: Id, choice: RemovalChoice): Promise<unknown> {
+    return this.api.post(this.path(tenantId, `channels/${encodeURIComponent(channelId)}/disconnect`), choice);
   }
 
   /** Writes the number again as Meta shows it. */

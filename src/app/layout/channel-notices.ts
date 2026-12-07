@@ -22,6 +22,8 @@ export function channelNotices(channels: readonly ChannelAccount[], isAdmin: boo
     : 'Avísale a la administración de tu empresa.';
   const askUs = isAdmin ? 'Escríbenos y lo revisamos contigo.' : 'Avísale a la administración de tu empresa.';
   return channels.flatMap((channel): ChannelNotice[] => {
+    // Taken out by the company itself: nothing to warn about (its card says so).
+    if (channel.statusReason === 'removed') return [];
     const name = `${channel.label} (${channel.displayNumber})`;
     const notice = (title: string, detail: string): ChannelNotice[] => [{ channelId: channel.id, title, detail }];
     const stopped = 'El agente ya no responde y lo que escriban tus clientes no llega a la bandeja.';

@@ -118,6 +118,21 @@ a {
     }
   }
 
+  // Meta's own green, for «Conectar con WhatsApp» and «Volver a conectar»: the label stays white.
+  &--whatsapp {
+    background: var(--color-whatsapp);
+    border-color: var(--color-whatsapp);
+    color: var(--color-on-whatsapp);
+    gap: 8px;
+    --icon-size: 18px;
+
+    &:hover:not(:disabled) {
+      background: var(--color-whatsapp-strong);
+      border-color: var(--color-whatsapp-strong);
+      color: var(--color-on-whatsapp);
+    }
+  }
+
   &--ghost {
     background: transparent;
     border-color: transparent;
@@ -170,7 +185,7 @@ a {
       animation: spin 0.7s linear infinite;
     }
 
-    &:not(.btn--primary, .btn--success, .btn--danger)::after {
+    &:not(.btn--primary, .btn--success, .btn--danger, .btn--whatsapp)::after {
       border-color: var(--color-border-strong);
       border-top-color: var(--color-primary);
     }

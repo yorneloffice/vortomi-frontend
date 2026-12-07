@@ -7,6 +7,26 @@
   <div class="sec-title"><h2>Números conectados</h2><span class="muted sm">Cada número es de la empresa y lo paga ella a Meta</span></div>
   <div class="numbers">
     @for (channel of workspace.channels(); track channel.id) {
+      @if (channel.statusReason === 'removed') {
+        <section class="card num out">
+          <div class="head">
+            <span class="ic"><app-icon name="phone" /></span>
+            <div><b>{{ channel.label }}</b><span>{{ channel.displayNumber }}</span></div>
+            <app-pill [dot]="true">Desconectado por la empresa</app-pill>
+          </div>
+          <dl>
+            <dt>Desconectado</dt><dd>{{ removedLine(channel) }}</dd>
+            <dt>Conversaciones</dt><dd>Guardadas, solo lectura</dd>
+          </dl>
+          <div class="form-alert warn"><app-icon name="alert" /><span>Vortomi no recibe ni envía mensajes por este número.</span></div>
+          @if (session.isTenantAdmin() && signup.state() === 'ready') {
+            <button type="button" class="btn btn--whatsapp" [disabled]="signup.connecting()" [attr.aria-busy]="signup.connecting()" (click)="reconnect()"><span>Volver a conectar con WhatsApp</span></button>
+          }
+          @if (session.isTenantAdmin()) {
+            <div class="foot end"><button type="button" class="link danger" (click)="askDisconnect(channel)">Borrar sus conversaciones</button></div>
+          }
+        </section>
+      } @else {
       <section class="card num">
         <div class="head">
           <span class="ic" [style.background]="channel.color + '1f'" [style.color]="channel.color"><app-icon name="phone" /></span>
@@ -38,17 +58,25 @@
           <div class="form-alert warn"><app-icon name="alert" />Algunos clientes bloquearon este número. Si sigue bajando, Meta limita los envíos: revisa las plantillas de esta semana.</div>
         }
         @if (session.isTenantAdmin()) {
-          <button type="button" class="link" (click)="editChannel(channel)">Editar nombre</button>
+          <div class="foot">
+            <button type="button" class="link" (click)="editChannel(channel)">Editar nombre</button>
+            <button type="button" class="link danger" (click)="askDisconnect(channel)">Desconectar de Vortomi</button>
+          </div>
         }
       </section>
+      }
     }
     @if (session.isTenantAdmin()) {
-      <app-connect-whatsapp [compact]="workspace.channels().length > 0" />
+      <app-connect-whatsapp [compact]="workspace.liveChannels().length > 0" />
     }
   </div>
 
   <app-team-section />
 </div>
+
+@if (disconnecting(); as channel) {
+  <app-disconnect-number-dialog [open]="true" [historyOnly]="channel.statusReason === 'removed'" [number]="channel" [saving]="removing()" [error]="removeError()" (confirmed)="disconnect(channel, $event)" (closed)="closeDisconnect()" />
+}
 
 <app-dialog title="Nombre del número" [open]="!!channelForm()" (closed)="channelForm.set(null)">
   @if (channelForm(); as f) {

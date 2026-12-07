@@ -8,6 +8,7 @@ import { Session } from '../../core/session';
 import type { ApiInvitation } from '../../shared/api/contract';
 import type { AuditAction, ChannelAccount, Id, IsoDate, Membership, TenantRole, User } from '../../shared/api/models';
 import { newId } from '../../shared/api/mock-db';
+import type { RemovalChoice } from '../../shared/channels/disconnect-number.rules';
 import { type InviteRequest, type MemberAccess, TeamRemote } from './team-remote';
 import { type MemberChange, inviteError, memberChangeError, seatsUsed } from './team.rules';
 
@@ -181,6 +182,20 @@ export class TeamActions {
       return this.errorOf(await this.change(async (tenantId) => remote.renameChannel(tenantId, channelId, patch.label)));
     }
     this.directory.updateChannel(channelId, patch);
+    return null;
+  }
+
+  /**
+   * Takes a number out of Vortomi (mockup web-54). Afterwards the company is read again: the number
+   * shows as taken out, or is gone with its conversations.
+   */
+  async disconnectChannel(channelId: Id, choice: RemovalChoice): Promise<string | null> {
+    if (this.remote) {
+      const remote = this.remote;
+      return this.errorOf(await this.change(async (tenantId) => remote.disconnectChannel(tenantId, channelId, choice)));
+    }
+    if (choice.history === 'delete') this.directory.removeChannel(channelId);
+    else this.directory.updateChannel(channelId, { status: 'disconnected', statusReason: 'removed', statusChangedAt: this.clock.now().toISOString(), removedByName: this.session.user()?.name ?? null, accessExpiresAt: null });
     return null;
   }
 
