@@ -1,0 +1,106 @@
+<app-dialog title="Iniciar conversación" [open]="true" [locked]="busy()" (closed)="closed.emit()">
+  @if (error(); as message) {
+    <div class="form-alert" role="alert"><app-icon name="alert" />{{ message }}</div>
+  }
+
+  <div class="field">
+    <span class="label">Desde el número de la tienda</span>
+    @if (contact()) {
+      <p class="fixed">{{ channel()?.label }} · {{ channel()?.displayNumber }}</p>
+    } @else {
+      <app-select-menu label="Número de la tienda" placeholder="Elige el número…" [options]="channelOptions()" [value]="channelId()" (picked)="pickChannel($event)" />
+    }
+  </div>
+
+  @if (channel()) {
+    @if (!templates().length) {
+      <div class="empty">
+        <app-icon name="template" />
+        <b>Este número no tiene plantillas aprobadas</b>
+        <p class="field-hint">Para escribirle primero a un cliente, WhatsApp pide una plantilla aprobada por Meta. Se crea en Plantillas y Meta la revisa, normalmente en minutos y como mucho en 24 horas.</p>
+        @if (isAdmin()) {
+          <a class="btn btn--primary" routerLink="/templates/new" (click)="closed.emit()"><span>Crear una plantilla</span></a>
+        } @else {
+          <p class="field-hint">Pídele a un administrador que cree una.</p>
+        }
+      </div>
+    } @else {
+      <div class="field">
+        <span class="label">Para</span>
+        @if (contact()) {
+          <p class="fixed">{{ contactName() }}</p>
+        } @else {
+          <div class="segmented" role="tablist">
+            <button type="button" role="tab" [class.on]="recipient() === 'contact'" (click)="pickRecipient('contact')">Un contacto</button>
+            <button type="button" role="tab" [class.on]="recipient() === 'phone'" (click)="pickRecipient('phone')">Un número nuevo</button>
+          </div>
+          @if (recipient() === 'contact') {
+            <app-select-menu label="Contacto" placeholder="Busca el contacto…" [searchable]="true" [options]="contactOptions()" [value]="contactId()" (picked)="pickContact($event)" />
+          } @else {
+            <input class="input" type="tel" inputmode="tel" autocomplete="off" placeholder="+58 412 555 0101" aria-label="Número nuevo" [value]="phone()" (input)="setPhone($event)" />
+            <p class="field-hint">Con el código del país (+58 si es de Venezuela). Se guarda como contacto nuevo de este número.</p>
+            @if (phone() && !phoneValid()) {
+              <p class="field-error">Ese número no parece válido.</p>
+            }
+          }
+        }
+      </div>
+
+      @if (existing()) {
+        <p class="form-alert info"><app-icon name="info" /><span>Este cliente ya tiene una conversación. Ábrela y desde ahí eliges una plantilla con «Plantilla».</span></p>
+      } @else {
+      <div class="field">
+        <span class="label">Plantilla</span>
+        <app-select-menu label="Plantilla" placeholder="Elige la plantilla…" [options]="templateOptions()" [value]="templateId()" (picked)="pickTemplate($event)" />
+      </div>
+
+      @for (n of slots(); track n) {
+        <label class="field">
+          <span class="label">Dato {{ n }} de la plantilla</span>
+          <input class="input" autocomplete="off" [placeholder]="n === 1 ? 'Por ejemplo, el nombre del cliente' : ''" [value]="values()[n - 1] ?? ''" (input)="setValue(n, $event)" />
+        </label>
+      }
+
+      @if (template()) {
+        <div class="chat">
+          <p class="bubble">{{ preview() }}<small>Vista previa</small></p>
+        </div>
+
+        @if (type(); as t) {
+          @if (t === 'marketing') {
+            <div class="form-alert warn cost">
+              <div class="cost-line"><span>Plantilla de <app-pill tone="amber">Marketing</app-pill> según Meta</span><b>{{ price(t) }}</b></div>
+              <small>Es unas {{ timesUtility }} veces lo que cuesta una de Utilidad. Lo cobra Meta a la tarjeta de la empresa.</small>
+            </div>
+          } @else {
+            <div class="cost plain">
+              <div class="cost-line"><span>Costo de este mensaje: <app-pill [tone]="typeOf(t).tone">{{ typeOf(t).text }}</app-pill> (lo cobra Meta)</span><b>{{ price(t) }}</b></div>
+            </div>
+          }
+        }
+        <button type="button" class="link costs-link" (click)="showCosts.set(true)"><app-icon name="info" />¿Cuánto cuesta cada tipo de plantilla?</button>
+
+        <label class="form-alert warn consent">
+          <input type="checkbox" [checked]="consent()" (change)="setConsent($event)" />
+          <span><b>Este cliente aceptó recibir mensajes de la tienda.</b> Escribir a quien no lo espera puede hacer que Meta limite el número.</span>
+        </label>
+      }
+      }
+    }
+  }
+
+  <ng-container dialog-actions>
+    <button type="button" class="btn" [disabled]="busy()" (click)="closed.emit()"><span>Cancelar</span></button>
+    @if (existing()) {
+      <button type="button" class="btn btn--primary" (click)="openExisting()"><app-icon name="inbox" /><span>Abrir conversación</span></button>
+    } @else if (channel() && templates().length) {
+      <button type="button" class="btn btn--primary" [disabled]="!ready() || busy()" [attr.aria-busy]="busy()" (click)="send()">
+        <app-icon name="send" /><span>Enviar{{ type() ? ' · ' + price(type()!) : '' }}</span>
+      </button>
+    }
+  </ng-container>
+</app-dialog>
+
+@if (showCosts()) {
+  <app-template-costs-dialog (closed)="showCosts.set(false)" />
+}

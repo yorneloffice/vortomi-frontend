@@ -23,6 +23,7 @@ import { formatUsdCents, formatVes } from '../../../shared/format/money';
 import { ExchangeRates } from '../../exchange-rates/exchange-rates.data';
 import { InventoryData } from '../../inventory/inventory.data';
 import { toBolivares, variantStatus } from '../../inventory/inventory.rules';
+import { templateTitle } from '../../templates/template-cost.rules';
 import { perUnit } from '../../inventory/sale-units';
 
 interface DayGroup {
@@ -165,8 +166,8 @@ export class ChatPanel {
 
   protected authorOf(message: Message): string {
     if (message.type === 'template') {
-      const name = this.workspace.templates().find((t) => t.id === message.templateId)?.name;
-      return name ? `Plantilla · ${name}` : 'Plantilla';
+      const template = this.workspace.templates().find((t) => t.id === message.templateId);
+      return template ? `Plantilla · ${templateTitle(template)}` : 'Plantilla';
     }
     if (message.automatic) return 'Respuesta automática';
     if (message.fromOwnerApp) return 'Desde el teléfono';

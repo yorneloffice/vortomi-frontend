@@ -77,7 +77,8 @@ describe('server -> panel mappers', () => {
 
   it('a template that never reached Meta shows why', () => {
     const row: ApiTemplate = {
-      id: 'tpl-1', wabaId: '2001', name: 'promo', language: 'es', category: 'marketing', status: 'draft',
+      id: 'tpl-1', wabaId: '2001', name: 'promo', displayName: 'Promo', language: 'es', category: 'marketing', status: 'draft',
+      metaCategory: null, pendingCategory: null, pendingCategoryAt: null, approvedAt: null,
       rejectionReason: null, submitError: 'no_credentials', body: 'Oferta', bodyExample: [],
     };
     expect(toTemplate(TENANT, row)).toMatchObject({ status: 'draft', rejectionReason: 'no_credentials' });

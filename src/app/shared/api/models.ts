@@ -245,8 +245,20 @@ export type TemplateStatus = 'draft' | 'pending' | 'approved' | 'rejected' | 'pa
 export interface MessageTemplate {
   id: Id;
   tenantId: Id;
+  /** Meta's technical name (aviso_de_pedido), built by Vortomi. Shown only in the detail. */
   name: string;
+  /** The name people typed ("Aviso de pedido"); null for templates made before it existed. */
+  displayName: string | null;
+  /** The type proposed when it was created (what it is for). Not what Meta charges. */
   category: TemplateCategory;
+  /** The type Meta assigned: what each message costs. Null until Meta says. */
+  metaCategory: TemplateCategory | null;
+  /** A change Meta announced, and from when. */
+  pendingCategory: TemplateCategory | null;
+  pendingCategoryAt: IsoDate | null;
+  approvedAt: IsoDate | null;
+  /** The WhatsApp Business Account it belongs to: only its numbers can send it. Unknown in the demo. */
+  wabaId?: string;
   language: string;
   status: TemplateStatus;
   rejectionReason: string | null;

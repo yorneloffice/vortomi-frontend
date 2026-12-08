@@ -1,10 +1,12 @@
 // Checks a template before sending it to Meta, so people fix obvious problems without waiting
 // for a rejection. The final word is Meta's review.
-import type { TemplateCategory } from '../../shared/api/models';
+import type { TemplatePurpose } from './template-cost.rules';
 
 export interface TemplateDraft {
-  name: string;
-  category: TemplateCategory;
+  /** The name people see ("Aviso de pedido"); Vortomi builds the one Meta needs. */
+  displayName: string;
+  /** What it is for: the type proposed to Meta. Meta decides the final one. */
+  purpose: TemplatePurpose;
   language: string;
   body: string;
   /** Sample value for each {{n}}, required by Meta's review. */
@@ -17,6 +19,7 @@ export interface TemplateIssue {
 }
 
 export const MAX_BODY_LENGTH = 1024;
+export const MAX_NAME_LENGTH = 60;
 const PROMO_WORDS = /\b(descuento|oferta|promoci[oó]n|gratis|rebaja|aprovecha|black friday)\b/i;
 const SHORTENERS = /\b(bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|is\.gd)\//i;
 
@@ -28,8 +31,12 @@ export function templateVariables(body: string): number[] {
 export function templateIssues(draft: TemplateDraft, existingNames: string[]): TemplateIssue[] {
   const issues: TemplateIssue[] = [];
   const body = draft.body.trim();
-  if (!/^[a-z0-9_]+$/.test(draft.name)) issues.push({ level: 'error', text: 'El nombre solo admite minúsculas, números y guion bajo (ej.: pedido_enviado).' });
-  if (existingNames.includes(draft.name)) issues.push({ level: 'error', text: 'Ya hay una plantilla con ese nombre.' });
+  const name = draft.displayName.trim();
+  if (!name) issues.push({ level: 'error', text: 'Ponle un nombre.' });
+  if (name.length > MAX_NAME_LENGTH) issues.push({ level: 'error', text: `El nombre pasa de ${MAX_NAME_LENGTH} caracteres.` });
+  if (existingNames.some((other) => other.trim().toLowerCase() === name.toLowerCase())) {
+    issues.push({ level: 'warning', text: 'Ya hay una plantilla con ese nombre: conviene uno distinto para no confundirlas.' });
+  }
   if (!body) issues.push({ level: 'error', text: 'Escribe el texto del mensaje.' });
   if (body.length > MAX_BODY_LENGTH) issues.push({ level: 'error', text: `El texto pasa de ${MAX_BODY_LENGTH} caracteres.` });
 
@@ -40,8 +47,8 @@ export function templateIssues(draft: TemplateDraft, existingNames: string[]): T
     issues.push({ level: 'error', text: 'Meta no acepta que el texto empiece o termine con una variable.' });
   }
   if (sorted.some((n) => !draft.examples[n - 1]?.trim())) issues.push({ level: 'error', text: 'Escribe un ejemplo para cada variable: Meta lo pide para revisarla.' });
-  if (draft.category === 'utility' && PROMO_WORDS.test(body)) {
-    issues.push({ level: 'warning', text: 'Suena a promoción: Meta puede pasarla a Marketing, que cuesta más.' });
+  if (draft.purpose === 'notice' && PROMO_WORDS.test(body)) {
+    issues.push({ level: 'warning', text: 'Suena a promoción: Meta puede ponerla como Marketing, que cuesta más.' });
   }
   return issues;
 }

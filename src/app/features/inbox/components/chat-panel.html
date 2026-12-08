@@ -4,7 +4,11 @@
   <div class="who">
     <b>{{ contact().name }}</b>
     @if (channel(); as ch) {
-      <span>Escribió a la línea de <strong [style.color]="ch.color">{{ ch.label }}</strong></span>
+      @if (conversation().serviceWindowExpiresAt) {
+        <span>Escribió a la línea de <strong [style.color]="ch.color">{{ ch.label }}</strong></span>
+      } @else {
+        <span>Esperando respuesta · le escribimos desde <strong [style.color]="ch.color">{{ ch.label }}</strong></span>
+      }
     }
   </div>
   <div class="actions">

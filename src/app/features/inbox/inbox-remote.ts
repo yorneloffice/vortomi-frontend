@@ -1,8 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiClient } from '../../core/api/api-client';
-import type { ApiConversation, ApiList, ApiMessagePage, ApiNote, ApiSendResult, Page } from '../../shared/api/contract';
+import type { ApiConversation, ApiList, ApiMessagePage, ApiNote, ApiSendResult, ApiStartResult, Page } from '../../shared/api/contract';
 import { toContactStub, toConversation, toMessage, toNote } from '../../shared/api/mappers';
 import type { Contact, Conversation, Id, Message, Note } from '../../shared/api/models';
+
+/** «Iniciar conversación»: a saved customer or a new number, and the approved template to send. */
+export interface StartRequest {
+  channelAccountId: Id;
+  to: { contactId: Id } | { phone: string };
+  templateId: Id;
+  parameters: string[];
+}
 
 /** How many rows the inbox asks for at once (the server pages; older ones come later). */
 const CONVERSATIONS_PAGE = 100;
@@ -47,6 +55,19 @@ export class InboxRemote {
       templateId,
       parameters,
       clientMessageId: crypto.randomUUID(),
+    });
+  }
+
+  /** Writing first to a customer with an approved template (the server assigns it to the caller). */
+  start(tenantId: Id, request: StartRequest): Promise<ApiStartResult> {
+    const { channelAccountId, to, templateId, parameters } = request;
+    return this.api.post<ApiStartResult>(this.api.company(tenantId, 'conversations/start'), {
+      channelAccountId,
+      ...('contactId' in to ? { contactId: to.contactId } : { phone: to.phone }),
+      templateId,
+      parameters,
+      clientMessageId: crypto.randomUUID(),
+      optInConfirmed: true,
     });
   }
 

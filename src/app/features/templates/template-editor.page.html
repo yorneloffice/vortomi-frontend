@@ -9,22 +9,30 @@
 <div class="page-body">
   <div class="layout">
     <form id="template-form" class="card box" (submit)="send($event)" novalidate>
-      <div class="g2">
-        <div class="field">
-          <label for="tpl-name">Nombre</label>
-          <input id="tpl-name" class="input" placeholder="pedido_enviado" autocomplete="off" [formField]="editor.name" />
-          <p class="field-hint">Solo minúsculas, números y guion bajo. No se ve en el chat.</p>
-        </div>
-        <div class="field">
-          <label for="tpl-category">Categoría</label>
-          <app-select-menu id="tpl-category" label="Categoría" [options]="categoryOptions" [value]="editor.category().value()" (picked)="pickCategory($event)" />
-          @for (category of categories; track category[0]) {
-            @if (editor.category().value() === category[0]) {
-              <p class="field-hint">{{ category[1].detail }}</p>
-            }
+      <div class="field">
+        <label for="tpl-name">Nombre</label>
+        <input id="tpl-name" class="input" placeholder="Aviso de pedido" autocomplete="off" [formField]="editor.displayName" />
+        <p class="field-hint">Así la ve el equipo en Vortomi. No se ve en el chat.</p>
+      </div>
+
+      <fieldset class="field purpose-set">
+        <legend class="label">¿Para qué es este mensaje?</legend>
+        <div class="purposes" role="radiogroup">
+          @for (p of purposes; track p.value) {
+            <label class="purpose">
+              <input type="radio" name="tpl-purpose" [value]="p.value" [checked]="editor.purpose().value() === p.value" (change)="pickPurpose(p.value)" />
+              <span><b>{{ p.text }}</b><small class="field-hint">{{ p.detail }}</small></span>
+            </label>
           }
         </div>
-      </div>
+        <p class="form-alert info note">
+          <app-icon name="info" />
+          <span>
+            <b>Meta revisa el texto y decide el tipo final</b>, que es el que define el precio de cada mensaje. Las promociones son Marketing ({{ marketingPrice }}).
+            <button type="button" class="link" (click)="showCosts.set(true)">¿Cuánto cuesta cada tipo?</button>
+          </span>
+        </p>
+      </fieldset>
 
       <div class="field">
         <label for="tpl-body">Texto</label>
@@ -64,3 +72,7 @@
     </div>
   </div>
 </div>
+
+@if (showCosts()) {
+  <app-template-costs-dialog (closed)="showCosts.set(false)" />
+}

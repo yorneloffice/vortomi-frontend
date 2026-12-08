@@ -2,14 +2,17 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { API_CONFIG } from '../../core/api/api-config';
 import { toApiFailure } from '../../core/api/api-error';
 import { Clock } from '../../core/clock';
+import { CompanyData } from '../../core/company-data';
 import { Session } from '../../core/session';
 import type { Conversation, Id, IsoDate, Message, MessageStatus, MessageTemplate, Note } from '../../shared/api/models';
 import { allLoaded, newId } from '../../shared/api/mock-db';
 import { editableTable } from '../../shared/api/editable-table';
+import { formatWaId } from '../../shared/format/phone';
 import { Toaster } from '../../shared/ui/toaster';
 import { ContactsData } from '../contacts/contacts.data';
 import { InboxRealtime } from './inbox-realtime';
-import { InboxRemote } from './inbox-remote';
+import { InboxRemote, type StartRequest } from './inbox-remote';
+import { fillTemplate, normalizePhone } from './start-conversation.rules';
 import { type InboxItem, visibleTo } from './inbox.filters';
 
 export type TimelineEntry =
@@ -39,6 +42,7 @@ export class InboxData {
   private readonly session = inject(Session);
   private readonly clock = inject(Clock);
   private readonly contacts = inject(ContactsData);
+  private readonly company = inject(CompanyData);
   private readonly toaster = inject(Toaster);
   private readonly remote = inject(API_CONFIG).mode === 'api' ? inject(InboxRemote) : null;
   private readonly realtime = inject(InboxRealtime);
@@ -217,6 +221,62 @@ export class InboxData {
       body,
       createdAt: this.nowIso(),
     });
+  }
+
+  /**
+   * «Iniciar conversación» (mockup web-53). Resolves to the conversation to open: the new one, or
+   * the one the customer already had (nothing sent then). An error carries the server's reason.
+   */
+  async startConversation(request: StartRequest): Promise<{ conversationId: Id; created: boolean } | { error: string }> {
+    const tenantId = this.session.tenant()?.id;
+    if (this.remote && tenantId) {
+      try {
+        const result = await this.remote.start(tenantId, request);
+        await this.refresh(tenantId, result.conversationId);
+        return { conversationId: result.conversationId, created: result.created };
+      } catch (error) {
+        return { error: toApiFailure(error).message };
+      }
+    }
+    return this.startLocal(request);
+  }
+
+  /** Demo: the same rules as the server, on the in-memory tables. */
+  private async startLocal(request: StartRequest): Promise<{ conversationId: Id; created: boolean } | { error: string }> {
+    const template = this.company.templates.rows().find((t) => t.id === request.templateId);
+    if (template?.status !== 'approved') return { error: 'Esa plantilla todavía no está aprobada por Meta.' };
+    let contactId: Id;
+    if ('contactId' in request.to) {
+      contactId = request.to.contactId;
+    } else {
+      const waId = normalizePhone(request.to.phone);
+      if (!waId) return { error: 'Ese número no es válido. Escríbelo con el código del país, por ejemplo +58 412 555 0101.' };
+      const saved = this.contacts.all().find((c) => c.channelAccountId === request.channelAccountId && c.waId === waId);
+      const contact =
+        saved ??
+        (await this.contacts.create({ name: formatWaId(waId), waId, channelAccountId: request.channelAccountId, ownerUserId: null, stageId: null, tagIds: [], attributes: [], customValues: {} }));
+      if (!contact) return { error: 'No se pudo guardar el contacto.' };
+      contactId = contact.id;
+    }
+    const existing = this.conversationByContact().get(contactId);
+    if (existing) return { conversationId: existing.id, created: false };
+
+    const conversation: Conversation = {
+      id: newId('conv'),
+      tenantId: this.tenantId(),
+      channelAccountId: request.channelAccountId,
+      contactId,
+      assigneeIds: [this.session.user()?.id ?? ''].filter(Boolean),
+      status: 'open',
+      lastMessageAt: this.nowIso(),
+      lastMessagePreview: '',
+      unreadCount: 0,
+      serviceWindowExpiresAt: null,
+    };
+    this.conversationTable.upsert(conversation);
+    const body = fillTemplate(template.body, request.parameters);
+    this.appendOutbound(conversation.id, { type: 'template', body, templateId: template.id }, `Plantilla: ${body}`);
+    return { conversationId: conversation.id, created: true };
   }
 
   /** Admins only: everyone who attends the conversation; empty leaves it unassigned. */

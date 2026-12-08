@@ -135,6 +135,14 @@ export interface ApiSendResult {
   outcome: 'sent' | 'failed' | 'already_sent';
 }
 
+/** POST conversations/start. created false: the customer already had one; nothing was sent. */
+export interface ApiStartResult {
+  conversationId: string;
+  created: boolean;
+  messageId?: number;
+  outcome?: ApiSendResult['outcome'];
+}
+
 export interface ApiContact {
   id: string;
   channelAccountId: string;
@@ -198,8 +206,13 @@ export interface ApiTemplate {
   id: string;
   wabaId: string;
   name: string;
+  displayName: string | null;
   language: string;
   category: 'utility' | 'marketing' | 'authentication';
+  metaCategory: 'utility' | 'marketing' | 'authentication' | null;
+  pendingCategory: 'utility' | 'marketing' | 'authentication' | null;
+  pendingCategoryAt: string | null;
+  approvedAt: string | null;
   status: 'draft' | 'pending' | 'approved' | 'rejected' | 'paused' | 'disabled';
   rejectionReason: string | null;
   submitError: string | null;

@@ -8,8 +8,8 @@ const REPLIES: QuickReply[] = [
 ];
 
 const TEMPLATES: MessageTemplate[] = [
-  { id: 'tpl_ok', tenantId: 't', name: 'order_shipped', category: 'utility', language: 'es', status: 'approved', rejectionReason: null, body: 'Hola {{1}}' },
-  { id: 'tpl_no', tenantId: 't', name: 'brake_promo', category: 'marketing', language: 'es', status: 'rejected', rejectionReason: 'x', body: 'Promo' },
+  { id: 'tpl_ok', tenantId: 't', name: 'order_shipped', displayName: 'Pedido enviado', category: 'utility', metaCategory: 'utility', pendingCategory: null, pendingCategoryAt: null, approvedAt: null, language: 'es', status: 'approved', rejectionReason: null, body: 'Hola {{1}}' },
+  { id: 'tpl_no', tenantId: 't', name: 'brake_promo', displayName: null, category: 'marketing', metaCategory: null, pendingCategory: null, pendingCategoryAt: null, approvedAt: null, language: 'es', status: 'rejected', rejectionReason: 'x', body: 'Promo' },
 ];
 
 async function setup(windowOpen = true) {
@@ -64,6 +64,6 @@ describe('MessageComposer', () => {
     (host.querySelector('.closed button') as HTMLButtonElement).click();
     await fixture.whenStable();
     const names = [...host.querySelectorAll('.tpl b')].map((b) => b.textContent?.trim());
-    expect(names).toEqual(['order_shipped']);
+    expect(names).toEqual(['Pedido enviado']);
   });
 });

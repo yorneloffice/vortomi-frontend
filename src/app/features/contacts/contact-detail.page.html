@@ -5,7 +5,10 @@
     <div><h1>{{ c.name }}</h1><span class="sub">{{ c.phone }}</span></div>
   } @else if (isNew()) {
     <h1>Nuevo contacto</h1>
-  } @else if (loading()) {
+    @if (starting() && contact(); as c) {
+    <app-start-conversation-dialog [contact]="c" (closed)="starting.set(false)" />
+  }
+} @else if (loading()) {
     <span class="sk" style="width: 220px; height: 22px"></span>
   } @else {
     <h1>Contacto no encontrado</h1>
@@ -112,7 +115,9 @@
               <p class="field-hint">Último mensaje {{ stamp(conv.lastMessageAt) }} · {{ conv.status === 'open' ? 'abierta' : 'resuelta' }}</p>
               <a class="btn" [routerLink]="['/inbox', conv.id]"><app-icon name="inbox" /><span>Abrir en la bandeja</span></a>
             } @else {
-              <p class="muted">Sin conversación visible para ti.</p>
+              <p class="muted">Todavía no le ha escrito a la tienda.</p>
+              <button type="button" class="btn btn--primary" (click)="starting.set(true)"><app-icon name="chat" /><span>Iniciar conversación</span></button>
+              <p class="field-hint">Se le escribe con una plantilla aprobada.</p>
             }
           </section>
           <section class="card box">

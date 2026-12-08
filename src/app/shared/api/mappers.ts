@@ -154,7 +154,13 @@ export function toTemplate(tenantId: Id, row: ApiTemplate): MessageTemplate {
     id: row.id,
     tenantId,
     name: row.name,
+    displayName: row.displayName,
     category: row.category,
+    metaCategory: row.metaCategory,
+    pendingCategory: row.pendingCategory,
+    pendingCategoryAt: row.pendingCategoryAt,
+    approvedAt: row.approvedAt,
+    wabaId: row.wabaId,
     language: row.language,
     status: row.status,
     // A submission that never reached Meta explains itself the same way a rejection does.

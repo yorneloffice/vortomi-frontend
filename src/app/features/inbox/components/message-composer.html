@@ -45,8 +45,11 @@
       @for (tpl of approvedTemplates(); track tpl.id) {
         <div class="tpl">
           <div class="tpl-text">
-            <b>{{ tpl.name }}</b>
-            <app-pill tone="blue">{{ categoryLabel[tpl.category] }}</app-pill>
+            <b>{{ title(tpl) }}</b>
+            @if (charged(tpl); as type) {
+              <app-pill [tone]="typeOf(type).tone">{{ typeOf(type).text }}</app-pill>
+              <small class="price">{{ price(type) }} · lo cobra Meta</small>
+            }
             <p>{{ tpl.body }}</p>
           </div>
           <button type="button" class="btn btn--primary" (click)="sendTemplate(tpl)"><span>Enviar</span></button>

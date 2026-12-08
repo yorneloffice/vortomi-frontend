@@ -20,6 +20,7 @@ import { cleanValues, missingRequired } from '../custom-fields/custom-field-rule
 import { CustomFields } from '../custom-fields/custom-fields.data';
 import { CustomValuesForm } from '../custom-fields/custom-values-form';
 import { InboxData } from '../inbox/inbox.data';
+import { StartConversationDialog } from '../inbox/start-conversation.dialog';
 import { ContactsData } from './contacts.data';
 import { findDuplicate } from './contacts.rules';
 
@@ -35,7 +36,7 @@ interface ContactModel {
 /** Create (/contacts/new) or edit (/contacts/:contactId) one contact. */
 @Component({
   selector: 'app-contact-detail-page',
-  imports: [FormField, RouterLink, Avatar, FieldError, Icon, NumericInput, Pill, SelectMenu, Skeleton, CustomValuesForm],
+  imports: [FormField, RouterLink, Avatar, FieldError, Icon, NumericInput, Pill, SelectMenu, Skeleton, CustomValuesForm, StartConversationDialog],
   templateUrl: './contact-detail.page.html',
   styleUrl: './contact-detail.page.scss',
 })
@@ -71,6 +72,8 @@ export class ContactDetailPage {
     ...this.workspace.stages().map((s) => ({ value: s.id, label: s.name })),
   ]);
   protected readonly duplicate = signal<Contact | null>(null);
+  /** «Iniciar conversación» is open. */
+  protected readonly starting = signal(false);
   protected readonly tagIds = signal<Id[]>([]);
   /** Notes typed before the company had fields: shown, removable, organized from Ajustes. */
   protected readonly attributes = signal<ContactAttribute[]>([]);

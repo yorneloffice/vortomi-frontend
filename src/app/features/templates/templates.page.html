@@ -2,6 +2,7 @@
   <h1>Plantillas</h1>
   <span class="sub">Mensajes aprobados por Meta para escribir fuera de la ventana de 24 h</span>
   <span class="spacer"></span>
+  <button type="button" class="link" (click)="showCosts.set(true)"><app-icon name="info" />¿Cuánto cuesta cada tipo?</button>
   <div class="segmented" role="tablist">
     @for (f of filters; track f.id) {
       <button type="button" role="tab" [class.on]="filter() === f.id" (click)="filter.set(f.id)">{{ f.label }} · {{ count(f.id) }}</button>
@@ -13,15 +14,37 @@
 </header>
 
 <div class="page-body">
+  @if (session.isTenantAdmin()) {
+    @for (row of announced(); track row.template.id) {
+      @if (row.change; as change) {
+        <div class="form-alert warn banner" role="status">
+          <app-icon name="alert" />
+          <span>
+            <b>Meta va a cambiar «{{ title(row.template) }}» a {{ typeOf(change.category).text }} el {{ date(change.at) }}.</b>
+            Desde esa fecha cada mensaje costará {{ price(change.category) }}@if (charged(row.template); as now) { en vez de {{ price(now) }}}.
+          </span>
+        </div>
+      }
+    }
+  }
+
   <div class="layout">
     <div class="card list">
       @for (template of list(); track template.id) {
         <button type="button" class="item" [class.on]="selected()?.id === template.id" (click)="pick(template)">
-          <span class="name">{{ template.name }}</span>
+          <span class="name">{{ title(template) }}</span>
           <span class="meta">
-            <app-pill tone="blue">{{ labels.category[template.category].text }}</app-pill>
             <app-pill [tone]="labels.status[template.status].tone" [dot]="true">{{ labels.status[template.status].text }}</app-pill>
+            @if (charged(template); as type) {
+              <app-pill [tone]="typeOf(type).tone">{{ typeOf(type).text }}</app-pill>
+              <span class="cost">{{ price(type) }}</span>
+            } @else if (template.status === 'pending' || template.status === 'draft') {
+              <span class="muted">Lo decide Meta</span>
+            }
           </span>
+          @if (upcoming(template); as change) {
+            <span class="change">Pasa a {{ typeOf(change.category).text }} el {{ date(change.at) }}</span>
+          }
           <span class="body">{{ template.body }}</span>
         </button>
       } @empty {
@@ -32,9 +55,10 @@
     @if (selected(); as t) {
       <section class="card detail">
         <div class="detail-head">
-          <h2>{{ t.name }}</h2>
+          <h2>{{ title(t) }}</h2>
           <app-pill [tone]="labels.status[t.status].tone" [dot]="true">{{ labels.status[t.status].text }}</app-pill>
         </div>
+        <p class="field-hint">Nombre en Meta: <span class="mono">{{ t.name }}</span> · lo arma Vortomi</p>
         @if (t.status === 'rejected') {
           <div class="form-alert">
             <app-icon name="alert" />
@@ -44,18 +68,58 @@
             <button type="button" class="btn" (click)="fixRejected(t)"><span>Crear una versión corregida</span></button>
           }
         } @else if (t.status === 'pending') {
-          <div class="form-alert warn"><app-icon name="clock" />Meta la está revisando. Suele tardar de minutos a un día.</div>
+          <div class="form-alert warn"><app-icon name="clock" />Meta la está revisando. Suele tardar de minutos a un día. Al aprobarla dice de qué tipo es y cuánto cuesta.</div>
         }
+
+        <div class="cost-box">
+          <h3>Tipo y costo</h3>
+          @if (charged(t); as type) {
+            <div class="cost-row"><span>Tipo según Meta hoy</span><app-pill [tone]="typeOf(type).tone">{{ typeOf(type).text }}</app-pill><b>{{ price(type) }}</b></div>
+            @if (upcoming(t); as change) {
+              <div class="cost-row"><span>Desde el {{ date(change.at) }}</span><app-pill [tone]="typeOf(change.category).tone">{{ typeOf(change.category).text }}</app-pill><b>{{ price(change.category) }}</b></div>
+              @if (session.isTenantAdmin()) {
+                <div class="form-alert warn">
+                  <app-icon name="alert" />
+                  <span>
+                    Meta considera que este texto es de {{ typeOf(change.category).text }}.
+                    @if (change.category === 'marketing') { Costará unas {{ timesUtility }} veces más por mensaje. }
+                    Si no es así, la empresa puede pedirle a Meta que lo revise (apelación) desde su cuenta de WhatsApp. Otra opción: crear una versión nueva del texto, sin ofertas ni descuentos.
+                  </span>
+                </div>
+              }
+            }
+            <p class="field-hint">{{ typeOf(type).detail }} Lo cobra Meta a la empresa por cada mensaje enviado.</p>
+          } @else {
+            <p class="muted">Todavía no tiene tipo: lo decide Meta al revisarla.</p>
+          }
+          <button type="button" class="link" (click)="showCosts.set(true)"><app-icon name="info" />¿Cuánto cuesta cada tipo?</button>
+        </div>
+
+        @if (t.approvedAt || upcoming(t)) {
+          <div class="history">
+            <h3>Historial del tipo</h3>
+            <ol>
+              @if (t.approvedAt) {
+                <li><b>Meta la aprobó</b><span>{{ date(t.approvedAt) }}</span></li>
+              }
+              @if (upcoming(t); as change) {
+                <li><b>Meta avisó: pasa a {{ typeOf(change.category).text }} el {{ date(change.at) }}</b></li>
+              }
+            </ol>
+          </div>
+        }
+
         <div class="detail-grid">
           <app-template-preview [text]="t.body" [businessName]="session.tenant()?.name ?? ''" />
           <dl>
-            <dt>Categoría</dt><dd>{{ labels.category[t.category].text }}</dd>
             <dt>Idioma</dt><dd>Español</dd>
-            <dt>Costo</dt><dd>Se cobra cada envío entregado, desde el primero</dd>
           </dl>
-          <p class="field-hint">{{ labels.category[t.category].detail }}</p>
         </div>
       </section>
     }
   </div>
 </div>
+
+@if (showCosts()) {
+  <app-template-costs-dialog (closed)="showCosts.set(false)" />
+}

@@ -6,7 +6,12 @@
     <span class="visually-hidden">Buscar</span>
     <input type="search" placeholder="Buscar nombre, teléfono o mensaje" [value]="filters().search" (input)="onSearch($event)" />
   </label>
+  <button type="button" class="btn btn--primary" (click)="starting.set(true)"><app-icon name="plus" /><span>Nueva conversación</span></button>
 </header>
+
+@if (starting()) {
+  <app-start-conversation-dialog (closed)="starting.set(false)" />
+}
 
 @if (data.ready()) {
   <div class="columns">

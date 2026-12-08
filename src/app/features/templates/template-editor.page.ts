@@ -3,25 +3,24 @@ import { FormField, form, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { Session } from '../../core/session';
 import { Workspace } from '../../core/workspace';
-import { TEMPLATE_CATEGORY } from '../../shared/api/labels';
-import type { TemplateCategory } from '../../shared/api/models';
 import { Confirm } from '../../shared/ui/confirm';
 import { Icon } from '../../shared/ui/icon';
-import { type MenuOption, SelectMenu } from '../../shared/ui/select-menu';
+import { PURPOSES, type TemplatePurpose, formatPrice, templateTitle } from './template-cost.rules';
+import { TemplateCostsDialog } from './template-costs.dialog';
 import { TemplatePreview } from './template-preview';
 import { TemplatesActions } from './templates.actions';
-import { MAX_BODY_LENGTH, type TemplateDraft, renderPreview, templateIssues, templateVariables } from './templates.rules';
+import { MAX_BODY_LENGTH, MAX_NAME_LENGTH, type TemplateDraft, renderPreview, templateIssues, templateVariables } from './templates.rules';
 
 interface EditorModel {
-  name: string;
-  category: TemplateCategory;
+  displayName: string;
+  purpose: TemplatePurpose;
   body: string;
 }
 
 /** New template (/templates/new, or ?from=<id> to fix a rejected one). */
 @Component({
   selector: 'app-template-editor-page',
-  imports: [FormField, RouterLink, Icon, SelectMenu, TemplatePreview],
+  imports: [FormField, RouterLink, Icon, TemplateCostsDialog, TemplatePreview],
   templateUrl: './template-editor.page.html',
   styles: `
     :host { display: flex; flex-direction: column; height: 100%; min-height: 0; }
@@ -29,6 +28,13 @@ interface EditorModel {
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: start; }
     .box { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
     .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+    .purposes { display: flex; flex-direction: column; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+    .purpose { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer; }
+    .purpose + .purpose { border-top: 1px solid var(--color-border); }
+    .purpose input { margin-top: 3px; }
+    .purpose span { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+    .purpose-set { border: 0; padding: 0; margin: 0; min-width: 0; }
+    .note .link { margin-left: 4px; }
     .issues { display: flex; flex-direction: column; gap: 8px; }
     .count { text-align: right; }
     .preview-col { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 0; }
@@ -45,16 +51,18 @@ export class TemplateEditorPage {
   /** ?from=<templateId> copies a rejected template to fix it. */
   readonly from = input<string>();
 
-  protected readonly categories = Object.entries(TEMPLATE_CATEGORY) as [TemplateCategory, (typeof TEMPLATE_CATEGORY)[TemplateCategory]][];
+  protected readonly purposes = PURPOSES;
   protected readonly maxLength = MAX_BODY_LENGTH;
-  protected readonly categoryOptions: MenuOption[] = this.categories.map(([value, info]) => ({ value, label: info.text }));
+  protected readonly maxNameLength = MAX_NAME_LENGTH;
+  protected readonly marketingPrice = formatPrice('marketing');
+  protected readonly showCosts = signal(false);
   /** Sending it to Meta: the button waits. */
   protected readonly sending = signal(false);
   protected readonly examples = signal<string[]>([]);
 
-  private readonly model = signal<EditorModel>({ name: '', category: 'utility', body: '' });
+  private readonly model = signal<EditorModel>({ displayName: '', purpose: 'notice', body: '' });
   protected readonly editor = form(this.model, (path) => {
-    required(path.name, { message: 'Ponle un nombre.' });
+    required(path.displayName, { message: 'Ponle un nombre.' });
     required(path.body, { message: 'Escribe el texto.' });
   });
 
@@ -63,7 +71,7 @@ export class TemplateEditorPage {
   protected readonly issues = computed(() =>
     templateIssues(
       this.draft(),
-      this.workspace.templates().map((t) => t.name),
+      this.workspace.templates().map(templateTitle),
     ),
   );
   protected readonly blocking = computed(() => this.issues().some((i) => i.level === 'error'));
@@ -73,7 +81,10 @@ export class TemplateEditorPage {
   constructor() {
     effect(() => {
       const source = this.workspace.templates().find((t) => t.id === this.from());
-      if (source) untracked(() => this.model.set({ name: `${source.name}_v2`, category: source.category, body: source.body }));
+      if (source) {
+        const purpose: TemplatePurpose = source.category === 'marketing' ? 'promotion' : 'notice';
+        untracked(() => this.model.set({ displayName: `${templateTitle(source)} (nueva)`.slice(0, MAX_NAME_LENGTH), purpose, body: source.body }));
+      }
     });
   }
 
@@ -86,8 +97,8 @@ export class TemplateEditorPage {
     });
   }
 
-  protected pickCategory(value: string): void {
-    this.editor.category().value.set(value as TemplateCategory);
+  protected pickPurpose(value: TemplatePurpose): void {
+    this.editor.purpose().value.set(value);
   }
 
   /** It goes to Meta for review and cannot be edited after: asked first. */
@@ -95,19 +106,19 @@ export class TemplateEditorPage {
     event.preventDefault();
     if (this.sending()) return;
     this.showIssues.set(true);
-    this.editor.name().markAsTouched();
+    this.editor.displayName().markAsTouched();
     this.editor.body().markAsTouched();
     if (this.blocking()) return;
     const yes = await this.confirm.ask({
-      title: '¿Enviar «' + this.model().name + '» a revisión?',
+      title: '¿Enviar «' + this.model().displayName.trim() + '» a revisión?',
       message: 'Meta revisa la plantilla antes de poder usarla. Una vez enviada no se edita: si hace falta un cambio, se crea una versión nueva.',
       confirmLabel: 'Enviar a revisión',
     });
     if (!yes) return;
     this.sending.set(true);
     try {
-      const template = this.actions.submit(this.draft());
-      await this.router.navigate(['/templates'], { queryParams: { selected: template.id } });
+      const template = await this.actions.submit(this.draft());
+      if (template) await this.router.navigate(['/templates'], { queryParams: { selected: template.id } });
     } finally {
       this.sending.set(false);
     }

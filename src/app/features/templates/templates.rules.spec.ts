@@ -1,8 +1,8 @@
 import { type TemplateDraft, renderPreview, simulateReview, templateIssues, templateVariables } from './templates.rules';
 
 const draft = (overrides: Partial<TemplateDraft> = {}): TemplateDraft => ({
-  name: 'pedido_enviado',
-  category: 'utility',
+  displayName: 'Pedido enviado',
+  purpose: 'notice',
   language: 'es',
   body: 'Hola {{1}}, tu pedido {{2}} salió hoy.',
   examples: ['Daniel', 'OP-0412'],
@@ -19,11 +19,14 @@ describe('template rules', () => {
     expect(templateVariables('{{2}} y {{1}} y {{2}}')).toEqual([2, 1]);
   });
 
-  it.each([
-    ['Pedido Enviado', 'minúsculas'],
-    ['pedido_enviado', 'Ya hay'],
-  ])('rejects the name %s', (name, text) => {
-    expect(errors(draft({ name }), ['pedido_enviado'])[0]?.text).toContain(text);
+  it('asks for a plain name of at most 60 characters', () => {
+    expect(errors(draft({ displayName: '  ' }))[0]?.text).toContain('nombre');
+    expect(errors(draft({ displayName: 'a'.repeat(61) }))[0]?.text).toContain('60');
+  });
+
+  it('warns, without blocking, when the name is already used', () => {
+    const issues = templateIssues(draft({ displayName: 'pedido ENVIADO' }), ['Pedido enviado']);
+    expect(issues).toEqual([expect.objectContaining({ level: 'warning', text: expect.stringContaining('Ya hay') })]);
   });
 
   it('requires consecutive variables with an example each', () => {

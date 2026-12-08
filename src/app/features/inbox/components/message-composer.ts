@@ -3,6 +3,8 @@ import type { Id, MessageTemplate, QuickReply, Tone } from '../../../shared/api/
 import { Confirm } from '../../../shared/ui/confirm';
 import { Icon } from '../../../shared/ui/icon';
 import { Pill } from '../../../shared/ui/pill';
+import { Clock } from '../../../core/clock';
+import { chargedAs, formatPrice, templateTitle, typeOf } from '../../templates/template-cost.rules';
 
 export type ComposerMode = 'reply' | 'note' | 'template' | 'product';
 
@@ -19,11 +21,6 @@ export interface ProductOption {
   message: string;
 }
 
-const CATEGORY_LABEL: Record<MessageTemplate['category'], string> = {
-  utility: 'Utilidad',
-  marketing: 'Marketing',
-  authentication: 'Autenticación',
-};
 
 /** Reply, internal note or template. Typing "/" opens the company's quick replies. */
 @Component({
@@ -56,7 +53,15 @@ export class MessageComposer {
 
   protected readonly mode = signal<ComposerMode>('reply');
   protected readonly text = signal('');
-  protected readonly categoryLabel = CATEGORY_LABEL;
+  private readonly clock = inject(Clock);
+  protected readonly title = templateTitle;
+  protected readonly typeOf = typeOf;
+  protected readonly price = formatPrice;
+
+  /** The type Meta charges it as today: what each send costs. */
+  protected charged(template: MessageTemplate) {
+    return chargedAs(template, this.clock.now());
+  }
 
   protected readonly approvedTemplates = computed(() => this.templates().filter((t) => t.status === 'approved'));
 

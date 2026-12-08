@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Session } from '../../core/session';
 import { Icon } from '../../shared/ui/icon';
 import { Skeleton } from '../../shared/ui/skeleton';
@@ -8,11 +8,12 @@ import { ConversationList } from './components/conversation-list';
 import { InboxData } from './inbox.data';
 import { applyFilters, countByView } from './inbox.filters';
 import { InboxViewState } from './inbox.state';
+import { StartConversationDialog } from './start-conversation.dialog';
 
 /** Shared inbox (mockup web-1): list, conversation and customer card. */
 @Component({
   selector: 'app-inbox-page',
-  imports: [Icon, Skeleton, ConversationList, ChatPanel, ContactPanel],
+  imports: [Icon, Skeleton, ConversationList, ChatPanel, ContactPanel, StartConversationDialog],
   templateUrl: './inbox.page.html',
   styleUrl: './inbox.page.scss',
   host: { '[class.has-selection]': '!!selected()' },
@@ -25,6 +26,8 @@ export class InboxPage {
   readonly conversationId = input<string>();
 
   protected readonly filters = inject(InboxViewState).filters;
+  /** «Nueva conversación» is open. */
+  protected readonly starting = signal(false);
 
   private readonly userId = computed(() => this.session.user()?.id ?? null);
   protected readonly list = computed(() => applyFilters(this.data.items(), this.filters(), this.userId()));
