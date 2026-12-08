@@ -8,7 +8,7 @@ const CHANNEL = { id: 'ch-1', tenantId: 't-1', label: 'Demo', displayNumber: '+1
 const LOOKUP: ApiWabaLookup = {
   wabaTakenBy: null,
   businessVerified: null,
-  numbers: [{ phoneNumberId: '1098', displayNumber: '+1 555-660-1436', verifiedName: 'Test Number', nameStatus: 'APPROVED', takenBy: null, alreadyHere: true }],
+  numbers: [{ phoneNumberId: '1098', displayNumber: '+1 555-660-1436', verifiedName: 'Test Number', nameStatus: 'APPROVED', takenBy: null, alreadyHere: true, removedHere: false }],
 };
 
 async function setup() {

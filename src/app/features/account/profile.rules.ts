@@ -14,6 +14,7 @@ const YOU: Record<Activity['action'], { text: string; icon: IconName; tone: stri
   'channel.connected': { text: 'Conectaste un número de', icon: 'phone', tone: 'green' },
   'channel.replaced': { text: 'Cambiaste un número o su clave en', icon: 'swap', tone: 'blue' },
   'channel.refreshed': { text: 'Actualizaste desde Meta un número de', icon: 'swap', tone: 'gray' },
+  'channel.removed': { text: 'Desconectaste de Vortomi un número de', icon: 'x', tone: 'red' },
   'tenant.admin_invited': { text: 'Invitaste a un administrador de', icon: 'mail', tone: 'blue' },
   'tenant.owner_invited': { text: 'Invitaste al dueño de', icon: 'mail', tone: 'blue' },
   'tenant.invitation_renewed': { text: 'Renovaste una invitación de', icon: 'mail', tone: 'gray' },
@@ -22,6 +23,13 @@ const YOU: Record<Activity['action'], { text: string; icon: IconName; tone: stri
   'business_type.reclassified': { text: 'Reclasificaste empresas a otro rubro', icon: 'tag', tone: 'gray' },
   'tenant.password_reset': { text: 'Diste un enlace para restablecer una contraseña en', icon: 'lock', tone: 'amber' },
   'tenant.owner_changed': { text: 'Cambiaste el dueño de', icon: 'swap', tone: 'blue' },
+  'tenant.member_email_changed': { text: 'Cambiaste el correo de una persona de', icon: 'mail', tone: 'amber' },
+  'subscription.plan_assigned': { text: 'Asignaste un plan a', icon: 'check', tone: 'blue' },
+  'subscription.payment_approved': { text: 'Aprobaste un pago de', icon: 'check', tone: 'green' },
+  'subscription.payment_rejected': { text: 'Rechazaste un pago de', icon: 'x', tone: 'red' },
+  'subscription.exempted': { text: 'Exoneraste del pago a', icon: 'check', tone: 'blue' },
+  'subscription.exemption_changed': { text: 'Cambiaste la exoneración de', icon: 'edit', tone: 'gray' },
+  'subscription.exemption_removed': { text: 'Quitaste la exoneración de', icon: 'x', tone: 'amber' },
   'admin.invited': { text: 'Invitaste al staff a', icon: 'mail', tone: 'blue' },
   'admin.invitation_renewed': { text: 'Creaste un enlace nuevo para', icon: 'mail', tone: 'gray' },
   'admin.invitation_revoked': { text: 'Anulaste la invitación de', icon: 'x', tone: 'gray' },
@@ -34,7 +42,8 @@ const YOU: Record<Activity['action'], { text: string; icon: IconName; tone: stri
 };
 
 export function myActivityLook(entry: Activity): { text: string; icon: IconName; tone: string; target: string | null } {
-  const look = YOU[entry.action];
+  // An action this panel does not know yet is shown plainly instead of breaking the profile.
+  const look = YOU[entry.action] ?? { text: 'Hiciste un cambio en', icon: 'edit', tone: 'gray' };
   // Joining names nobody; anything else names the company or the person it was about.
   return { ...look, target: entry.action === 'admin.joined' ? null : entry.target };
 }

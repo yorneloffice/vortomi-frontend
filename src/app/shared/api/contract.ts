@@ -380,6 +380,7 @@ export type ConsoleAction =
   | 'channel.connected'
   | 'channel.replaced'
   | 'channel.refreshed'
+  | 'channel.removed'
   | 'tenant.admin_invited'
   | 'tenant.owner_invited'
   | 'tenant.invitation_renewed'
@@ -387,7 +388,14 @@ export type ConsoleAction =
   | 'business_type.created'
   | 'business_type.reclassified'
   | 'tenant.password_reset'
-  | 'tenant.owner_changed';
+  | 'tenant.owner_changed'
+  | 'tenant.member_email_changed'
+  | 'subscription.plan_assigned'
+  | 'subscription.payment_approved'
+  | 'subscription.payment_rejected'
+  | 'subscription.exempted'
+  | 'subscription.exemption_changed'
+  | 'subscription.exemption_removed';
 
 /** GET /public/platform-invitations/:token */
 export interface ApiPlatformInvitationPreview {
@@ -488,7 +496,16 @@ export interface ApiWabaLookup {
   wabaTakenBy: string | null;
   /** Meta's business verification of the account's owner; null when Meta did not say. */
   businessVerified: boolean | null;
-  numbers: { phoneNumberId: string; displayNumber: string; verifiedName: string; nameStatus: string; takenBy: string | null; alreadyHere: boolean }[];
+  numbers: {
+    phoneNumberId: string;
+    displayNumber: string;
+    verifiedName: string;
+    nameStatus: string;
+    takenBy: string | null;
+    alreadyHere: boolean;
+    /** This company took it out keeping its history (mockup web-54): connecting it brings it back. */
+    removedHere: boolean;
+  }[];
 }
 
 /** A password link just given (mockup web-30): the token comes back only here, once. */

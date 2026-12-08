@@ -74,15 +74,18 @@ export const HISTORY_FILTERS: { key: HistoryKind; label: string }[] = [
   { key: 'sessions', label: 'Sesiones cerradas' },
 ];
 
-export const teamEventLook = (action: PlatformTeamAction) => TEAM_EVENT[action];
+/** An action the server records but this panel does not know yet: shown plainly, never breaking the page. */
+const UNKNOWN_TEAM_EVENT = { text: 'hizo un cambio en el staff sobre', kind: 'access', icon: 'edit', tone: 'gray' } as const;
+
+export const teamEventLook = (action: PlatformTeamAction) => TEAM_EVENT[action] ?? UNKNOWN_TEAM_EVENT;
 
 /** «Yornel» + «quitó el acceso a» + «Carla Díaz»; joining has no subject. */
 export function teamEventText(event: TeamEvent): { actor: string; text: string; subject: string | null } {
-  const look = TEAM_EVENT[event.action];
+  const look = teamEventLook(event.action);
   return { actor: event.actorName, text: look.text, subject: event.action === 'admin.joined' ? null : (event.subjectName ?? event.subjectEmail) };
 }
 
-export type ActivityKind = 'all' | 'companies' | 'numbers' | 'invitations' | 'types';
+export type ActivityKind = 'all' | 'companies' | 'numbers' | 'invitations' | 'types' | 'subscriptions';
 
 const CONSOLE_ACTION: Record<ConsoleAction, { text: string; kind: Exclude<ActivityKind, 'all'>; icon: IconName; tone: string }> = {
   'tenant.created': { text: 'dio de alta a', kind: 'companies', icon: 'plus', tone: 'green' },
@@ -94,6 +97,7 @@ const CONSOLE_ACTION: Record<ConsoleAction, { text: string; kind: Exclude<Activi
   'channel.connected': { text: 'conectó un número de', kind: 'numbers', icon: 'phone', tone: 'green' },
   'channel.replaced': { text: 'cambió un número o su clave en', kind: 'numbers', icon: 'swap', tone: 'blue' },
   'channel.refreshed': { text: 'actualizó desde Meta un número de', kind: 'numbers', icon: 'swap', tone: 'gray' },
+  'channel.removed': { text: 'desconectó de Vortomi un número de', kind: 'numbers', icon: 'x', tone: 'red' },
   'tenant.admin_invited': { text: 'invitó a un administrador de', kind: 'invitations', icon: 'mail', tone: 'blue' },
   'tenant.owner_invited': { text: 'invitó al dueño de', kind: 'invitations', icon: 'mail', tone: 'blue' },
   'tenant.invitation_renewed': { text: 'renovó una invitación de', kind: 'invitations', icon: 'mail', tone: 'gray' },
@@ -102,6 +106,13 @@ const CONSOLE_ACTION: Record<ConsoleAction, { text: string; kind: Exclude<Activi
   'business_type.reclassified': { text: 'reclasificó empresas a otro rubro', kind: 'types', icon: 'tag', tone: 'gray' },
   'tenant.password_reset': { text: 'dio un enlace para restablecer una contraseña en', kind: 'invitations', icon: 'lock', tone: 'amber' },
   'tenant.owner_changed': { text: 'cambió el dueño de', kind: 'companies', icon: 'swap', tone: 'blue' },
+  'tenant.member_email_changed': { text: 'cambió el correo de una persona de', kind: 'invitations', icon: 'mail', tone: 'amber' },
+  'subscription.plan_assigned': { text: 'asignó un plan a', kind: 'subscriptions', icon: 'check', tone: 'blue' },
+  'subscription.payment_approved': { text: 'aprobó un pago de', kind: 'subscriptions', icon: 'check', tone: 'green' },
+  'subscription.payment_rejected': { text: 'rechazó un pago de', kind: 'subscriptions', icon: 'x', tone: 'red' },
+  'subscription.exempted': { text: 'exoneró del pago a', kind: 'subscriptions', icon: 'check', tone: 'blue' },
+  'subscription.exemption_changed': { text: 'cambió la exoneración de', kind: 'subscriptions', icon: 'edit', tone: 'gray' },
+  'subscription.exemption_removed': { text: 'quitó la exoneración de', kind: 'subscriptions', icon: 'x', tone: 'amber' },
 };
 
 export const ACTIVITY_FILTERS: { key: ActivityKind; label: string }[] = [
@@ -110,17 +121,21 @@ export const ACTIVITY_FILTERS: { key: ActivityKind; label: string }[] = [
   { key: 'numbers', label: 'Números' },
   { key: 'invitations', label: 'Invitaciones' },
   { key: 'types', label: 'Rubros' },
+  { key: 'subscriptions', label: 'Suscripciones' },
 ];
 
-export const activityLook = (action: ConsoleAction) => CONSOLE_ACTION[action];
+/** An action the server records but this panel does not know yet: shown plainly, never breaking the page. */
+const UNKNOWN_ACTION = { text: 'hizo un cambio en', kind: 'companies', icon: 'edit', tone: 'gray' } as const;
+
+export const activityLook = (action: ConsoleAction) => CONSOLE_ACTION[action] ?? UNKNOWN_ACTION;
 
 /** The activity of one person and/or one kind; null person = everyone. */
 export function filterActivity(entries: ActivityEntry[], kind: ActivityKind, personId: string | null): ActivityEntry[] {
-  return entries.filter((e) => (kind === 'all' || CONSOLE_ACTION[e.action].kind === kind) && (!personId || e.actorUserId === personId));
+  return entries.filter((e) => (kind === 'all' || activityLook(e.action).kind === kind) && (!personId || e.actorUserId === personId));
 }
 
 export function filterHistory(events: TeamEvent[], kind: HistoryKind): TeamEvent[] {
-  return kind === 'all' ? events : events.filter((e) => TEAM_EVENT[e.action].kind === kind);
+  return kind === 'all' ? events : events.filter((e) => teamEventLook(e.action).kind === kind);
 }
 
 /** Search box: by name or email, ignoring case and accents. */

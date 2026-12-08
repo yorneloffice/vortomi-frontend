@@ -1,5 +1,6 @@
 import { sampleTeam } from './platform-team.sample';
-import { expiryText, filterActivity, matchesPerson, staffSummary, staffWarnings } from './staff.rules';
+import type { ActivityEntry } from './staff.rules';
+import { activityLook, expiryText, filterActivity, matchesPerson, staffSummary, staffWarnings, teamEventLook } from './staff.rules';
 
 const NOW = new Date('2026-11-18T15:00:00Z');
 
@@ -36,5 +37,14 @@ describe('staff rules', () => {
     expect(matchesPerson({ name: 'Ana Rojas', email: 'ana@x.com' }, 'ROJAS')).toBe(true);
     expect(matchesPerson({ name: 'José', email: 'j@x.com' }, 'jose')).toBe(true);
     expect(matchesPerson({ name: 'José', email: 'j@x.com' }, 'luis')).toBe(false);
+  });
+  // A server newer than the panel must never freeze the Staff page (its buttons stopped answering).
+  it('an action the panel does not know yet is shown plainly instead of breaking the page', () => {
+    const unknown = 'tenant.something_new' as ActivityEntry['action'];
+    expect(activityLook(unknown)).toMatchObject({ text: 'hizo un cambio en', tone: 'gray' });
+    expect(teamEventLook('admin.something_new' as never).tone).toBe('gray');
+    const entry = { ...sampleTeam(NOW).activity[0]!, action: unknown };
+    expect(filterActivity([entry], 'companies', null)).toEqual([entry]);
+    expect(filterActivity([entry], 'numbers', null)).toEqual([]);
   });
 });
