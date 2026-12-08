@@ -19,6 +19,9 @@ import { failIf } from './fail-if';
 import { type MemberRow, PlatformData, type PlatformInvitation } from './platform.data';
 import { TenantEditDialog } from './tenant-edit.dialog';
 import { ChangeNumberDialog } from './change-number.dialog';
+import { ConnectNumberDialog } from './connect-number.dialog';
+import { InviteAdminDialog } from './invite-admin.dialog';
+import { ChangeEmailDialog } from './change-email.dialog';
 import { DisconnectNumberDialog } from '../../shared/channels/disconnect-number.dialog';
 import type { RemovalChoice } from '../../shared/channels/disconnect-number.rules';
 import { ActivityChart } from './activity-bars';
@@ -45,7 +48,7 @@ const SETUP_TEXT: Record<SetupStep, { title: string; detail?: (count: number) =>
 /** One company seen from the console: data, numbers, team, usage and audit. No conversations. */
 @Component({
   selector: 'app-tenant-detail-page',
-  imports: [RouterLink, Avatar, Icon, Pill, ResetLinkDialog, RowMenu, Skeleton, InvitationLinkDialog, TenantEditDialog, ChangeNumberDialog, DisconnectNumberDialog, ActivityChart, TenantSubscriptionBox],
+  imports: [RouterLink, Avatar, Icon, Pill, ResetLinkDialog, RowMenu, Skeleton, InvitationLinkDialog, TenantEditDialog, ChangeNumberDialog, ConnectNumberDialog, InviteAdminDialog, ChangeEmailDialog, DisconnectNumberDialog, ActivityChart, TenantSubscriptionBox],
   templateUrl: './tenant-detail.page.html',
   styleUrl: './tenant-detail.page.scss',
 })
@@ -74,6 +77,10 @@ export class TenantDetailPage {
   protected readonly disconnecting = signal<ChannelAccount | null>(null);
   protected readonly removing = signal(false);
   protected readonly removeError = signal<string | null>(null);
+  /** Mockup web-55: «Conectar número», «Invitar persona» and the person whose «Cambiar correo» is open. */
+  protected readonly connectingNumber = signal(false);
+  protected readonly invitingPerson = signal(false);
+  protected readonly emailOf = signal<MemberRow | null>(null);
   /** The number being read again from Meta. */
   protected readonly refreshing = signal<string | null>(null);
   /** This company's people and invitations arrived (they come apart from the list). */
@@ -257,6 +264,37 @@ export class TenantDetailPage {
   protected onNumberChanged(kind: 'number' | 'token'): void {
     this.changing.set(null);
     this.toaster.show(kind === 'token' ? 'Clave nueva guardada. El número sigue igual.' : 'Número cambiado. Desde ahora llegan los mensajes del número nuevo.');
+  }
+
+  protected onConnected(done: { label: string; revived: boolean; subscribed: boolean }): void {
+    this.connectingNumber.set(false);
+    const text = done.revived ? `${done.label} volvió a Vortomi con sus conversaciones.` : `${done.label} conectado.`;
+    // Without the subscription nothing arrives: said apart, so it is not missed.
+    this.toaster.show(done.subscribed ? text : `${text} Meta no aceptó suscribir la cuenta: los mensajes no llegarán hasta que se resuelva.`, done.subscribed ? 'success' : 'info');
+  }
+
+  protected onInvited(invited: { link: string; name: string }): void {
+    this.invitingPerson.set(false);
+    this.link.set(invited);
+  }
+
+  protected onEmailChanged(member: MemberRow, email: string): void {
+    this.emailOf.set(null);
+    this.toaster.show(`Correo de ${member.user.name} cambiado. Desde ahora entra con ${email}.`);
+  }
+
+  /** «Anular»: for a misspelt address, it is revoked and invited again. */
+  protected async revoke(invitation: PlatformInvitation): Promise<void> {
+    const id = this.row()?.tenant.id;
+    if (!id) return;
+    const done = await this.confirm.ask({
+      title: `¿Anular la invitación de ${invitation.name}?`,
+      message: `El enlace que se le dio a ${invitation.email} deja de funcionar. Si el correo estaba mal escrito, invítala de nuevo con el correcto.`,
+      confirmLabel: 'Anular',
+      danger: true,
+      action: async () => failIf(await this.data.revokeInvitation(id, invitation.id)),
+    });
+    if (done) this.toaster.show(`Invitación de ${invitation.name} anulada`, 'info');
   }
 
   protected onSaved(): void {

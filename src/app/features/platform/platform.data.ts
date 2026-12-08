@@ -31,6 +31,8 @@ import { PlatformRemote, type TenantFields } from './platform-remote';
 
 /** Changing a number asks Meta: the sample data (preview) cannot. */
 const SERVER_ONLY = 'Cambiar el número solo funciona con el servidor conectado a Meta.';
+/** People and their access live in Supabase: the sample data (preview) has none. */
+const PREVIEW_ONLY = 'Esto solo funciona con el servidor real.';
 
 export interface TenantRow {
   tenant: Tenant;
@@ -313,6 +315,28 @@ export class PlatformData {
     }
   }
 
+  /** The numbers of a WhatsApp account, to connect one to a company already working (mockup web-55). */
+  async lookup(tenantId: Id, wabaId: string, accessToken: string): Promise<ApiWabaLookup | { error: string }> {
+    if (!this.remote) return { error: SERVER_ONLY };
+    try {
+      return await this.remote.lookup(tenantId, wabaId.replace(/D/g, ''), accessToken.trim());
+    } catch (error) {
+      return { error: toApiFailure(error).message };
+    }
+  }
+
+  /** Connects a number of that account to the company (or brings back one it took out). */
+  async connectNumber(tenantId: Id, connection: { wabaId: string; accessToken: string; phoneNumberId: string; displayNumber: string; label: string }): Promise<{ revived: boolean; subscribed: boolean } | { error: string }> {
+    if (!this.remote) return { error: SERVER_ONLY };
+    try {
+      const done = await this.remote.connect(tenantId, { ...connection, wabaId: connection.wabaId.replace(/D/g, ''), accessToken: connection.accessToken.trim(), label: connection.label.trim() });
+      await Promise.all([this.load(), this.loadDetail(tenantId)]);
+      return { revived: done.revived, subscribed: done.subscribed };
+    } catch (error) {
+      return { error: toApiFailure(error).message };
+    }
+  }
+
   /** Points a connected number at another one of Meta. Resolves to an error message, or null. */
   async replaceNumber(tenantId: Id, channelId: Id, change: { wabaId: string; phoneNumberId: string; accessToken: string }): Promise<string | null> {
     if (!this.remote) return SERVER_ONLY;
@@ -368,6 +392,45 @@ export class PlatformData {
     if (!remote) return 'Esto solo funciona con el servidor real.';
     try {
       await remote.transferOwner(tenantId, userId);
+      await this.loadDetail(tenantId);
+      return null;
+    } catch (error) {
+      return toApiFailure(error).message;
+    }
+  }
+
+  /** «Invitar persona» (mockup web-55): an admin of the company. Resolves to the link, shown once, or an error. */
+  async inviteAdmin(tenantId: Id, name: string, email: string): Promise<{ link: string } | { error: string }> {
+    const remote = this.remote;
+    if (!remote) return { error: PREVIEW_ONLY };
+    try {
+      const created = await remote.inviteAdmin(tenantId, name.trim(), email.trim().toLowerCase());
+      await this.loadDetail(tenantId);
+      return { link: invitationLink(created.token ?? '') };
+    } catch (error) {
+      return { error: toApiFailure(error).message };
+    }
+  }
+
+  /** «Anular»: the invitation's link stops working. Resolves to an error message, or null. */
+  async revokeInvitation(tenantId: Id, invitationId: Id): Promise<string | null> {
+    const remote = this.remote;
+    if (!remote) return PREVIEW_ONLY;
+    try {
+      await remote.revokeInvitation(tenantId, invitationId);
+      await this.loadDetail(tenantId);
+      return null;
+    } catch (error) {
+      return toApiFailure(error).message;
+    }
+  }
+
+  /** «Cambiar correo» (mockup web-55): the address the person signs in with. Resolves to an error message, or null. */
+  async changeMemberEmail(tenantId: Id, userId: Id, email: string): Promise<string | null> {
+    const remote = this.remote;
+    if (!remote) return PREVIEW_ONLY;
+    try {
+      await remote.changeMemberEmail(tenantId, userId, email.trim().toLowerCase());
       await this.loadDetail(tenantId);
       return null;
     } catch (error) {

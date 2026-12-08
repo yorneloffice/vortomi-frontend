@@ -15,7 +15,7 @@ const SERVER_CODES = [
   'category_not_found', 'category_name_taken', 'category_in_use', 'variant_type_not_found', 'variant_option_not_found',
   'variant_type_name_taken', 'variant_option_taken', 'variant_option_repeated', 'variant_type_in_use',
   'variant_option_in_use', 'variant_type_locked', 'invalid_variant', 'member_not_found', 'channel_not_found',
-  'channel_digits_mismatch', 'channel_already_removed', 'channel_removed',
+  'channel_digits_mismatch', 'channel_already_removed', 'channel_removed', 'email_taken', 'member_is_staff', 'email_change_unavailable',
   'unknown_channel', 'last_admin', 'cannot_disable_self', 'already_member', 'invitation_exists',
   'invitation_not_found', 'invitation_expired', 'invitation_email_mismatch', 'email_in_use',
   'company_unavailable', 'tenant_not_found', 'no_channel', 'waba_taken', 'phone_number_taken', 'number_not_in_account', 'token_required', 'meta_refused', 'meta_token_invalid', 'meta_permission_denied', 'not_discardable', 'not_a_draft', 'already_platform_admin', 'platform_admin_not_found', 'not_on_yourself',

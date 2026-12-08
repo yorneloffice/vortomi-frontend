@@ -4,6 +4,7 @@ import type { ChannelAccount, Id } from '../../shared/api/models';
 import { Dialog } from '../../shared/ui/dialog';
 import { Icon } from '../../shared/ui/icon';
 import { PlatformData } from './platform.data';
+import { type NumberChoice, WabaNumberList } from './waba-number-list';
 
 type FoundNumber = ApiWabaLookup['numbers'][number];
 
@@ -17,7 +18,7 @@ type FoundNumber = ApiWabaLookup['numbers'][number];
  */
 @Component({
   selector: 'app-change-number-dialog',
-  imports: [Dialog, Icon],
+  imports: [Dialog, Icon, WabaNumberList],
   template: `
     <app-dialog [open]="open()" [title]="'Cambiar el número o su clave · ' + channel().label" [locked]="saving()" (closed)="closed.emit()">
       <p class="lead">Hoy: <b>{{ channel().displayNumber }}</b>. Elige el número correcto de la cuenta de WhatsApp de la empresa; Vortomi lo lee de Meta. Para cambiar solo la clave, escribe la nueva y elige el mismo número.</p>
@@ -41,19 +42,7 @@ type FoundNumber = ApiWabaLookup['numbers'][number];
         @if (list.wabaTakenBy) {
           <div class="form-alert" role="alert"><app-icon name="alert" />Esa cuenta de WhatsApp ya es de {{ list.wabaTakenBy }}.</div>
         } @else {
-          <div class="numbers" role="radiogroup" aria-label="Números de la cuenta">
-            @for (n of list.numbers; track n.phoneNumberId) {
-              <button type="button" class="number" role="radio" [attr.aria-checked]="picked() === n.phoneNumberId" [class.on]="picked() === n.phoneNumberId"
-                [disabled]="!!n.takenBy || (isCurrent(n) && !hasToken())" (click)="picked.set(n.phoneNumberId)">
-                <span class="text"><b>{{ n.displayNumber }}</b><small>{{ n.verifiedName }}</small></span>
-                @if (isCurrent(n)) { <span class="tag">{{ hasToken() ? 'Actual · clave nueva' : 'Actual' }}</span> }
-                @else if (n.takenBy) { <span class="tag">Es de {{ n.takenBy }}</span> }
-                @else if (n.alreadyHere) { <span class="tag">Ya es de esta empresa</span> }
-              </button>
-            } @empty {
-              <p class="field-hint">Esa cuenta no tiene números.</p>
-            }
-          </div>
+          <app-waba-number-list [choices]="choices()" [picked]="picked()" (pick)="picked.set($event)" />
           @if (keepsNumber()) {
             <p class="form-alert ok"><app-icon name="check" />El número no cambia: solo se guarda la clave nueva, cifrada. La anterior deja de usarse.</p>
           } @else {
@@ -73,15 +62,6 @@ type FoundNumber = ApiWabaLookup['numbers'][number];
     .search { display: flex; flex-direction: column; gap: 14px; }
     .search .btn { justify-content: center; }
     .mono { font-family: var(--font-mono); }
-    .numbers { display: flex; flex-direction: column; gap: 8px; }
-    .number { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md);
-      background: var(--color-surface); color: var(--color-text); text-align: left; cursor: pointer; }
-    .number:hover:not(:disabled) { border-color: var(--color-text-faint); }
-    .number.on { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary); background: var(--color-primary-softer); }
-    .number:disabled { opacity: 0.6; cursor: not-allowed; }
-    .text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-    .text b { font-size: 14px; } .text small { font-size: 12.5px; color: var(--color-text-muted); }
-    .tag { font-size: 12px; color: var(--color-text-muted); background: var(--color-surface-hover); border-radius: 6px; padding: 2px 8px; }
   `,
 })
 export class ChangeNumberDialog {
@@ -109,6 +89,16 @@ export class ChangeNumberDialog {
   protected readonly keepsNumber = computed(() => this.picked() === this.currentId());
   /** The current number needs a new token; erasing the token after picking it blocks the save. */
   protected readonly canSave = computed(() => !this.saving() && !!this.picked() && (!this.keepsNumber() || this.hasToken()));
+  protected readonly choices = computed<NumberChoice[]>(() =>
+    (this.found()?.numbers ?? []).map((n) => ({
+      ...n,
+      // Another number of the company (working or taken out) cannot take this one's place: the server refuses it.
+      disabled: !!n.takenBy || n.removedHere || (n.alreadyHere && !this.isCurrent(n)) || (this.isCurrent(n) && !this.hasToken()),
+      tag: this.isCurrent(n)
+        ? this.hasToken() ? 'Actual · clave nueva' : 'Actual'
+        : n.takenBy ? `Es de ${n.takenBy}` : n.alreadyHere ? 'Ya es de esta empresa' : n.removedHere ? 'Desconectado por esta empresa' : null,
+    })),
+  );
 
   constructor() {
     // Each time it opens: the number's own account, nothing searched yet.
@@ -129,7 +119,7 @@ export class ChangeNumberDialog {
     return (event.target as HTMLInputElement).value;
   }
 
-  protected isCurrent(number: FoundNumber): boolean {
+  private isCurrent(number: FoundNumber): boolean {
     return number.phoneNumberId === this.currentId() && number.alreadyHere;
   }
 

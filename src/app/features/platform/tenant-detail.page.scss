@@ -159,6 +159,10 @@
       font-weight: 400;
       color: var(--color-text-muted);
     }
+
+    .btn {
+      margin-left: 4px;
+    }
   }
 }
 
@@ -294,6 +298,12 @@
   gap: 10px;
   padding: 9px 0;
   border-bottom: 1px solid var(--color-border);
+
+  // «Anular» an invitation: red, apart from «Nuevo enlace» (mockup web-55).
+  .link.danger {
+    color: var(--color-danger-text);
+    font-size: 12.5px;
+  }
 
   &:last-of-type {
     border-bottom: 0;

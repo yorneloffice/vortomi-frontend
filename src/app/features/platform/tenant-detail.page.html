@@ -76,7 +76,11 @@
         }
 
         <section class="card box">
-          <h2>Números<span class="spacer"></span><small>{{ r.channels.length }} {{ r.channels.length === 1 ? 'número' : 'números' }}</small></h2>
+          <h2>Números<span class="spacer"></span><small>{{ r.channels.length }} {{ r.channels.length === 1 ? 'número' : 'números' }}</small>
+            @if (r.tenant.status !== 'draft') {
+              <button type="button" class="btn btn--sm btn--primary" (click)="connectingNumber.set(true)"><app-icon name="plus" /><span>Conectar número</span></button>
+            }
+          </h2>
           @for (channel of r.channels; track channel.id) {
             @let facts = channelFacts(channel.id);
             <div class="number">
@@ -140,7 +144,11 @@
         </section>
 
         <section class="card box">
-          <h2>Equipo<span class="spacer"></span><small>{{ members().length }} {{ members().length === 1 ? 'persona' : 'personas' }}{{ invitations().length ? ' · ' + invitations().length + (invitations().length === 1 ? ' invitación' : ' invitaciones') : '' }}</small></h2>
+          <h2>Equipo<span class="spacer"></span><small>{{ members().length }} {{ members().length === 1 ? 'persona' : 'personas' }}{{ invitations().length ? ' · ' + invitations().length + (invitations().length === 1 ? ' invitación' : ' invitaciones') : '' }}</small>
+            @if (r.tenant.status !== 'draft') {
+              <button type="button" class="btn btn--sm" (click)="invitingPerson.set(true)"><app-icon name="plus" /><span>Invitar persona</span></button>
+            }
+          </h2>
           @if (!detailLoaded()) {
             <app-skeleton kind="list" [rows]="3" />
           } @else {
@@ -156,6 +164,7 @@
                   <app-pill tone="green" [dot]="true">Activo</app-pill>
                   <app-row-menu [label]="'Acciones sobre ' + member.user.name">
                     <button type="button" role="menuitem" (click)="resetPassword(member)"><b>Restablecer contraseña</b><small>Le das un enlace para que elija una nueva. Queda en la actividad de la consola.</small></button>
+                    <button type="button" role="menuitem" (click)="emailOf.set(member)"><b>Cambiar correo</b><small>El correo con el que entra a Vortomi</small></button>
                     <button type="button" role="menuitem" [disabled]="member.isOwner || member.membership.role !== 'admin'" (click)="makeOwner(member)">
                       <b>★ Hacer dueño a esta persona</b><small>{{ member.isOwner ? 'Ya es el dueño de la empresa' : member.membership.role !== 'admin' ? 'Primero tiene que ser administrador' : 'Para cuando la empresa cambia de dueño' }}</small>
                     </button>
@@ -170,6 +179,7 @@
                 <app-avatar [name]="invitation.name" [seed]="invitation.id" />
                 <div class="who"><b>{{ invitation.name }}</b><span>{{ invitation.email }} · invitación pendiente, vence el {{ date(invitation.expiresAt) }}</span></div>
                 <button type="button" class="btn btn--sm" (click)="renew(invitation)"><span>Nuevo enlace</span></button>
+                <button type="button" class="link danger" (click)="revoke(invitation)">Anular</button>
               </div>
             }
             @if (!members().length && !invitations().length) {
@@ -273,5 +283,11 @@
   }
   @if (changing(); as channel) {
     <app-change-number-dialog [tenantId]="r.tenant.id" [channel]="channel" [open]="true" (closed)="changing.set(null)" (changed)="onNumberChanged($event)" />
+  }
+  <app-connect-number-dialog [tenantId]="r.tenant.id" [tenantName]="r.tenant.name" [open]="connectingNumber()" (closed)="connectingNumber.set(false)" (connected)="onConnected($event)" />
+  <app-invite-admin-dialog [tenantId]="r.tenant.id" [tenantName]="r.tenant.name" [open]="invitingPerson()" (closed)="invitingPerson.set(false)" (invited)="onInvited($event)" />
+  @if (emailOf(); as member) {
+    <app-change-email-dialog [tenantId]="r.tenant.id" [open]="true" [person]="{ userId: member.user.id, name: member.user.name, email: member.user.email, otherCompanies: member.otherCompanies }"
+      (closed)="emailOf.set(null)" (changed)="onEmailChanged(member, $event)" />
   }
 }

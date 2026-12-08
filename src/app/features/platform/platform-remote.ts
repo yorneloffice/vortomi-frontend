@@ -102,7 +102,8 @@ export class PlatformRemote {
     return this.api.post(this.path(tenantId, `channels/${encodeURIComponent(channelId)}/refresh`));
   }
 
-  connect(tenantId: Id, connection: ChannelConnection): Promise<{ id: Id; subscribed: boolean }> {
+  /** revived: a number the company took out keeping its history, back with its conversations. */
+  connect(tenantId: Id, connection: ChannelConnection): Promise<{ id: Id; subscribed: boolean; revived: boolean }> {
     return this.api.post(this.path(tenantId, 'channels'), connection);
   }
 
@@ -127,6 +128,11 @@ export class PlatformRemote {
   /** Mockup web-30: the link comes back once. */
   resetPassword(tenantId: Id, userId: Id): Promise<ApiIssuedReset> {
     return this.api.post(this.path(tenantId, `members/${encodeURIComponent(userId)}/password-reset`));
+  }
+
+  /** Mockup web-55: the address the person signs in with, for every company they are in. */
+  changeMemberEmail(tenantId: Id, userId: Id, email: string): Promise<{ email: string; sessionsEnded: number }> {
+    return this.api.put(this.path(tenantId, `members/${encodeURIComponent(userId)}/email`), { email });
   }
 
   transferOwner(tenantId: Id, userId: Id): Promise<void> {
