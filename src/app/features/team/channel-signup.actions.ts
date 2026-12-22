@@ -71,10 +71,11 @@ export class ChannelSignupActions {
       .run(sdk, config)
       .then(async (outcome): Promise<ConnectResult> => {
         if (outcome.kind !== 'done') return outcome;
-        const result = await remote.connectSignup(tenantId, { code: outcome.code, wabaId: outcome.wabaId, ...(outcome.phoneNumberId ? { phoneNumberId: outcome.phoneNumberId } : {}) });
+        const { code, wabaId, phoneNumberId, redirectUri } = outcome;
+        const result = await remote.connectSignup(tenantId, { code, wabaId, ...(phoneNumberId ? { phoneNumberId } : {}), ...(redirectUri ? { redirectUri } : {}) });
         // The new number shows at once in this screen, the inbox and the filters.
         await this.remoteSession.loadCompany(tenantId);
-        return { kind: 'connected', result, wabaId: outcome.wabaId };
+        return { kind: 'connected', result, wabaId };
       })
       .catch((error: unknown): ConnectResult => ({ kind: 'error', message: toApiFailure(error).message }))
       .then((outcome) => {

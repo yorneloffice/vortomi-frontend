@@ -7,9 +7,9 @@ export interface SignupLaunchConfig {
   graphVersion: string;
 }
 
-/** How Meta's window ended. `done` carries what the server needs; the code lives 30 seconds. */
+/** How Meta's window ended. `done` carries what the server needs; the code lives 5 minutes. */
 export type SignupOutcome =
-  | { kind: 'done'; code: string; wabaId: string; phoneNumberId: string | null }
+  | { kind: 'done'; code: string; wabaId: string; phoneNumberId: string | null; redirectUri: string | null }
   | { kind: 'cancelled' }
   | { kind: 'error'; message: string };
 
@@ -64,6 +64,27 @@ function signupEvent(raw: unknown): { event: string; data: Record<string, unknow
   return { event: message.event, data: typeof message.data === 'object' && message.data !== null ? (message.data as Record<string, unknown>) : {} };
 }
 
+/**
+ * The address Meta's SDK gives its window as `redirect_uri`: its own, different every time. Meta wants
+ * the same one back with the code (else 100/36008) and the SDK does not tell it, so it is read from the
+ * window it opens. Watches `window.open` only while `openWindow` runs.
+ */
+function readingWindowAddress(openWindow: () => void): string | null {
+  const original = window.open;
+  let address: string | null = null;
+  window.open = (url, target, features) => {
+    const opened = String(url ?? '');
+    if (URL.canParse(opened) && fromFacebook(opened)) address = new URL(opened).searchParams.get('redirect_uri');
+    return original.call(window, url, target, features);
+  };
+  try {
+    openWindow();
+  } finally {
+    window.open = original;
+  }
+  return address;
+}
+
 const digits = (value: unknown): string | null => (typeof value === 'string' && /^\d{5,25}$/.test(value) ? value : null);
 
 /**
@@ -107,6 +128,7 @@ export class MetaSignup {
       let session: { wabaId: string; phoneNumberId: string | null } | null = null;
       let ended: SignupOutcome | null = null;
       let code: string | null = null;
+      let redirectUri: string | null = null;
       let timer: ReturnType<typeof setTimeout> | undefined;
 
       const finish = (outcome: SignupOutcome) => {
@@ -115,7 +137,7 @@ export class MetaSignup {
         resolve(outcome);
       };
       const settle = () => {
-        if (code && session) finish({ kind: 'done', code, ...session });
+        if (code && session) finish({ kind: 'done', code, ...session, redirectUri });
       };
       const onMessage = (event: MessageEvent) => {
         if (!fromFacebook(event.origin)) return;
@@ -137,7 +159,7 @@ export class MetaSignup {
       };
       window.addEventListener('message', onMessage);
 
-      fb.login(
+      redirectUri = readingWindowAddress(() => fb.login(
         (response) => {
           code = response.authResponse?.code ?? null;
           // Meta says it finished but gives no code (closed with the X, for one): nothing can be connected.
@@ -154,7 +176,7 @@ export class MetaSignup {
           // Offers connecting the number the owner already uses on the WhatsApp Business app.
           extras: { setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' },
         },
-      );
+      ));
     });
   }
 }

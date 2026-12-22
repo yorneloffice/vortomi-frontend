@@ -37,7 +37,31 @@ describe('MetaSignup.run', () => {
     });
     finish();
     fb.answer('AQD-code');
-    expect(await running).toEqual({ kind: 'done', code: 'AQD-code', wabaId: '300000000000011', phoneNumberId: '400000000000011' });
+    expect(await running).toEqual({ kind: 'done', code: 'AQD-code', wabaId: '300000000000011', phoneNumberId: '400000000000011', redirectUri: null });
+  });
+
+  it('hands back the address Meta opened its window with, and leaves the browser as it was', async () => {
+    const address = 'https://staticxx.facebook.com/x/connect/xd_arbiter/?version=46#cb=f1&domain=vortomi.test&relation=opener';
+    const opened: string[] = [];
+    const browserOpen = window.open;
+    const stub = (url?: string | URL) => (opened.push(String(url)), null);
+    window.open = stub;
+    try {
+      const fb = fakeSdk();
+      const login = fb.sdk.login;
+      fb.sdk.login = (callback, options) => {
+        window.open(`https://www.facebook.com/v27.0/dialog/oauth?redirect_uri=${encodeURIComponent(address)}`);
+        login(callback, options);
+      };
+      const running = new MetaSignup().run(fb.sdk, CONFIG);
+      expect(window.open).toBe(stub);
+      expect(opened).toHaveLength(1);
+      finish();
+      fb.answer('AQD-code');
+      expect(await running).toMatchObject({ kind: 'done', redirectUri: address });
+    } finally {
+      window.open = browserOpen;
+    }
   });
 
   it('ignores messages from any page that is not Meta\'s, however it is named', async () => {
@@ -72,7 +96,7 @@ describe('MetaSignup.run', () => {
     const running = new MetaSignup().run(fb.sdk, CONFIG);
     post({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING', data: { waba_id: '300000000000011' } });
     fb.answer('AQD-code');
-    expect(await running).toEqual({ kind: 'done', code: 'AQD-code', wabaId: '300000000000011', phoneNumberId: null });
+    expect(await running).toEqual({ kind: 'done', code: 'AQD-code', wabaId: '300000000000011', phoneNumberId: null, redirectUri: null });
   });
 
   it('closed on the last screen without its button, says what is missing instead of nothing', async () => {

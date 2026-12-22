@@ -165,7 +165,10 @@ const MESSAGES: Record<string, string> = {
   meta_permission_denied:
     'El token no tiene permiso para esto. Si la cuenta es de otra empresa, Meta solo lo permite cuando nos apruebe el acceso avanzado.',
   signup_unavailable: 'La conexión con WhatsApp todavía no está disponible. Escríbenos a soporte y la hacemos contigo.',
-  signup_code_rejected: 'Meta tardó demasiado en confirmar la conexión. Pulsa «Conectar WhatsApp» otra vez.',
+  signup_code_rejected: 'El permiso de Meta venció antes de poder guardarlo. Pulsa «Conectar WhatsApp» otra vez y termina los pasos sin pausas largas.',
+  signup_address_mismatch: 'Meta no aceptó la confirmación de nuestro sistema. Tu número está bien: el problema es nuestro. Escríbenos y dinos «código M-1».',
+  signup_app_rejected: 'Meta no reconoció a Vortomi. Tu número está bien: el problema es nuestro. Escríbenos y dinos «código M-2».',
+  signup_exchange_failed: 'No pudimos terminar la conexión con Meta. Pulsa «Conectar WhatsApp» otra vez; si se repite, escríbenos y dinos «código M-3».',
   signup_number_unclear: 'Meta no nos dijo cuál de tus números elegiste. Escríbenos y lo terminamos contigo.',
   signup_grant_mismatch: 'Meta no nos dio permiso sobre esa cuenta. Vuelve a conectar y acepta todos los permisos que pide.',
 
