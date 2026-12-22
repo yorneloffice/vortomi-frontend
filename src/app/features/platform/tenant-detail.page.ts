@@ -22,6 +22,7 @@ import { ChangeNumberDialog } from './change-number.dialog';
 import { ConnectNumberDialog } from './connect-number.dialog';
 import { InviteAdminDialog } from './invite-admin.dialog';
 import { ChangeEmailDialog } from './change-email.dialog';
+import { CatalogSourceSettings } from '../catalog-source/catalog-source-settings';
 import { DisconnectNumberDialog } from '../../shared/channels/disconnect-number.dialog';
 import type { RemovalChoice } from '../../shared/channels/disconnect-number.rules';
 import { ActivityChart } from './activity-bars';
@@ -48,7 +49,7 @@ const SETUP_TEXT: Record<SetupStep, { title: string; detail?: (count: number) =>
 /** One company seen from the console: data, numbers, team, usage and audit. No conversations. */
 @Component({
   selector: 'app-tenant-detail-page',
-  imports: [RouterLink, Avatar, Icon, Pill, ResetLinkDialog, RowMenu, Skeleton, InvitationLinkDialog, TenantEditDialog, ChangeNumberDialog, ConnectNumberDialog, InviteAdminDialog, ChangeEmailDialog, DisconnectNumberDialog, ActivityChart, TenantSubscriptionBox],
+  imports: [RouterLink, Avatar, Icon, Pill, ResetLinkDialog, RowMenu, Skeleton, InvitationLinkDialog, TenantEditDialog, ChangeNumberDialog, ConnectNumberDialog, InviteAdminDialog, ChangeEmailDialog, DisconnectNumberDialog, ActivityChart, CatalogSourceSettings, TenantSubscriptionBox],
   templateUrl: './tenant-detail.page.html',
   styleUrl: './tenant-detail.page.scss',
 })

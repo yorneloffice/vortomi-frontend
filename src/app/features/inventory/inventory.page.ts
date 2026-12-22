@@ -12,6 +12,7 @@ import { Skeleton } from '../../shared/ui/skeleton';
 import { Pill } from '../../shared/ui/pill';
 import { Switch } from '../../shared/ui/switch';
 import { Toaster } from '../../shared/ui/toaster';
+import { CatalogSourceNotice } from '../catalog-source/catalog-source-notice';
 import { ExchangeRates } from '../exchange-rates/exchange-rates.data';
 import { type InventoryItem, InventoryData } from './inventory.data';
 import { type StockStatus, toBolivares } from './inventory.rules';
@@ -32,7 +33,7 @@ const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}
 /** Products and stock of the company (documentations/05-inventario.md). */
 @Component({
   selector: 'app-inventory-page',
-  imports: [RouterLink, Icon, Pill, Switch, ProductImportDialog, SelectMenu, Skeleton],
+  imports: [CatalogSourceNotice, RouterLink, Icon, Pill, Switch, ProductImportDialog, SelectMenu, Skeleton],
   templateUrl: './inventory.page.html',
   styleUrl: './inventory.page.scss',
 })

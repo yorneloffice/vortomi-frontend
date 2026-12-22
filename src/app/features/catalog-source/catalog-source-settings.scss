@@ -1,0 +1,145 @@
+// The console's column already spaces its cards.
+:host([audience='console']) .box {
+  margin-bottom: 0;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+// The switch card, as «Usar la tasa de mi sistema».
+.use {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  &.on {
+    border-color: var(--color-primary);
+    background: var(--color-primary-softer);
+  }
+
+  .badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-surface-hover);
+    color: var(--color-text-muted);
+    --icon-size: 20px;
+  }
+
+  &.on .badge {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  .grow {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 13.5px;
+  }
+
+  small {
+    font-size: 12.5px;
+    color: var(--color-text-muted);
+  }
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+
+  h3 {
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+
+  .field,
+  .preview {
+    max-width: 640px;
+  }
+}
+
+.head {
+  display: flex;
+  gap: 12px;
+}
+
+.n {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.kept {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  font-size: 14px;
+}
+
+.facts dd {
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.preview {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  // .preview of section.scss lays its children in a row.
+  display: block;
+  color: var(--color-text);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--color-border-soft);
+    font-size: 13.5px;
+  }
+
+  small {
+    min-width: 92px;
+    text-align: right;
+    font-size: 12.5px;
+    color: var(--color-text-muted);
+  }
+
+  .out {
+    color: var(--color-text-muted);
+  }
+}

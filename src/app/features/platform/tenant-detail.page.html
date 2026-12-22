@@ -189,6 +189,10 @@
           <p class="note"><app-icon name="lock" />Desde aquí se ve quién tiene acceso, no lo que escriben. Se puede restablecer la contraseña de cualquiera; para quien está solo en esta empresa, lo normal es que lo haga el dueño.</p>
         </section>
 
+        @if (r.tenant.status !== 'draft') {
+          <app-catalog-source-settings audience="console" [tenantId]="r.tenant.id" />
+        }
+
         @if (data.hasAudit) {
           <section class="card box">
             <h2>Registro de auditoría</h2>

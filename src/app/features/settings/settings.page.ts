@@ -1,7 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Session } from '../../core/session';
 import { Workspace } from '../../core/workspace';
 import { AgentSettingsPage } from '../agent/agent-settings';
+import { CatalogSourceSettings } from '../catalog-source/catalog-source-settings';
 import { DeliverySettingsPage } from '../delivery/delivery-settings';
+import { ExchangeRates } from '../exchange-rates/exchange-rates.data';
 import { ReceiptSettingsPage } from '../receipts/receipt-settings';
 import { CompanySettings } from './company-settings';
 import { ExchangeRateSettings } from './exchange-rate-settings';
@@ -12,12 +15,12 @@ import { TagsSettings } from './tags-settings';
 import { BRAND } from '../../core/brand';
 import { UnsavedChanges } from '../../shared/ui/unsaved-changes';
 
-type Tab = 'company' | 'agent' | 'delivery' | 'rate' | 'receipt' | 'product-fields' | 'contact-fields' | 'tags' | 'stages' | 'replies';
+type Tab = 'company' | 'agent' | 'inventory' | 'delivery' | 'rate' | 'receipt' | 'product-fields' | 'contact-fields' | 'tags' | 'stages' | 'replies';
 
 /** Company settings, admins only. */
 @Component({
   selector: 'app-settings-page',
-  imports: [AgentSettingsPage, DeliverySettingsPage, ReceiptSettingsPage, CompanySettings, ExchangeRateSettings, CustomFieldsSettings, TagsSettings, StagesSettings, QuickRepliesSettings],
+  imports: [AgentSettingsPage, CatalogSourceSettings, DeliverySettingsPage, ReceiptSettingsPage, CompanySettings, ExchangeRateSettings, CustomFieldsSettings, TagsSettings, StagesSettings, QuickRepliesSettings],
   template: `
     <header class="page-top">
       <h1>Ajustes</h1>
@@ -32,6 +35,7 @@ type Tab = 'company' | 'agent' | 'delivery' | 'rate' | 'receipt' | 'product-fiel
       @switch (tab()) {
         @case ('company') { <app-company-settings /> }
         @case ('agent') { <app-agent-settings /> }
+        @case ('inventory') { @if (session.tenant(); as tenant) { <app-catalog-source-settings [tenantId]="tenant.id" (changed)="rates.reload()" /> } }
         @case ('delivery') { <app-delivery-settings /> }
         @case ('rate') { <app-exchange-rate-settings /> }
         @case ('receipt') { <app-receipt-settings /> }
@@ -50,10 +54,14 @@ type Tab = 'company' | 'agent' | 'delivery' | 'rate' | 'receipt' | 'product-fiel
 })
 export class SettingsPage {
   protected readonly brand = BRAND;
+  protected readonly session = inject(Session);
+  /** «Usar la tasa de mi sistema» depends on where the products come from. */
+  protected readonly rates = inject(ExchangeRates);
   private readonly workspace = inject(Workspace);
   private readonly allTabs: { id: Tab; label: string; salesOnly?: boolean }[] = [
     { id: 'company', label: 'Empresa' },
     { id: 'agent', label: 'Agente' },
+    { id: 'inventory', label: 'Inventario', salesOnly: true },
     { id: 'delivery', label: 'Delivery' },
     { id: 'rate', label: 'Tasa de cambio', salesOnly: true },
     { id: 'receipt', label: 'Recibo', salesOnly: true },

@@ -67,7 +67,8 @@ const MESSAGES: Record<string, string> = {
   send_in_progress: 'Este mensaje ya se está enviando.',
 
   // Templates
-  template_not_usable: 'Esa plantilla no se puede enviar: no está aprobada por Meta o es de otra cuenta de WhatsApp.',
+  conversation_taken: 'Ese cliente ya tiene una conversación que atiende otra persona. Pídele a un administrador que te la asigne.',
+  template_not_usable:'Esa plantilla no se puede enviar: no está aprobada por Meta o es de otra cuenta de WhatsApp.',
   invalid_template: 'La plantilla no es válida: revisa los {{1}}, {{2}}… y que cada uno tenga su ejemplo.',
   template_exists: 'Ya existe una plantilla con ese nombre e idioma.',
 
@@ -167,6 +168,23 @@ const MESSAGES: Record<string, string> = {
   signup_unavailable: 'La conexión con WhatsApp todavía no está disponible. Escríbenos a soporte y la hacemos contigo.',
   signup_code_rejected: 'Meta tardó demasiado en confirmar la conexión. Pulsa «Conectar WhatsApp» otra vez.',
   signup_grant_mismatch: 'Meta no nos dio permiso sobre esa cuenta. Vuelve a conectar y acepta todos los permisos que pide.',
+
+  // A company's own API as its catalog (Ajustes → Inventario)
+  catalog_url_invalid: 'Esa dirección no es válida. Debe empezar por https:// y no llevar usuario ni contraseña.',
+  catalog_url_private: 'Esa dirección es de una red privada. Hace falta una que se pueda abrir desde internet.',
+  catalog_unreachable: 'No pudimos llegar a esa dirección. Revisa que esté bien escrita y que el sistema esté encendido.',
+  catalog_redirected: 'Esa dirección reenvía a otra. Pega la dirección final, la que muestra los productos.',
+  catalog_denied: 'El sistema no dio permiso: falta la clave de acceso o no es correcta.',
+  catalog_http_error: 'El sistema respondió con un error. Revisa la dirección o inténtalo en un momento.',
+  catalog_not_json: 'Esa dirección no entrega los datos en JSON. Pide a quien hizo tu sistema el enlace de la API, no el de la página web.',
+  catalog_too_large: 'La lista es demasiado grande: el máximo son 5.000 productos o 5 MB.',
+  catalog_paged: 'Esa API entrega los productos por páginas y solo veríamos una parte. Pide un enlace que los devuelva todos juntos.',
+  catalog_no_products: 'La dirección respondió, pero no encontramos una lista de productos con precio.',
+  catalog_fields_missing: 'La API ya no trae los datos elegidos. Prueba la conexión y confírmalos otra vez.',
+  catalog_key_needed: 'La dirección es de otro sistema: por seguridad, escribe su clave de nuevo o quítala.',
+  catalog_managed: 'Esta conexión la preparó el equipo de Vortomi. Para poner otra, primero quítala.',
+  catalog_not_connected: 'Esta empresa ya no tiene una API conectada. Recarga la página.',
+  catalog_too_many_tests: 'Se probó muchas veces seguidas. Espera unos minutos e inténtalo de nuevo.',
 
   // Generic
   invalid_request: 'Hay datos que no son válidos. Revisa el formulario.',

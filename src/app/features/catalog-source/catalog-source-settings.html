@@ -1,0 +1,134 @@
+<section class="card box" aria-labelledby="catalog-title">
+  <div>
+    <h2 id="catalog-title">Configuración de inventario</h2>
+    <p class="lead">{{ texts().lead }}</p>
+  </div>
+
+  @if (loadError(); as error) {
+    <p class="form-alert" role="alert"><app-icon name="alert" /><span class="grow">{{ error }}</span></p>
+    <div><button type="button" class="btn" (click)="load()"><span>Reintentar</span></button></div>
+  } @else if (!loaded()) {
+    <app-skeleton kind="form" [rows]="3" />
+  } @else {
+    @let saved = connection();
+    <div class="use" [class.on]="saved?.enabled">
+      <span class="badge" aria-hidden="true"><app-icon name="server" /></span>
+      <div class="grow">
+        <b>{{ texts().use }}</b>
+        <small>{{ !saved ? texts().first : saved.enabled ? texts().on : texts().off }}</small>
+      </div>
+      <app-switch [label]="texts().use" [checked]="saved?.enabled ?? false" [disabled]="!saved || editing() || working() !== null" (toggled)="toggle($event)" />
+    </div>
+
+    @if (saved && !editing()) {
+      <div class="step">
+        <h3>Conexión guardada</h3>
+        @if (saved.kind === 'vortomi') { <p class="lead">{{ texts().managed }}</p> }
+        <dl class="facts">
+          @for (fact of facts(); track fact.label) { <dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd> }
+          <dt>Último cambio</dt><dd>{{ changedText(saved) }}</dd>
+        </dl>
+        @if (checked(); as text) { <p class="form-alert ok" role="status"><app-icon name="check" />{{ text }}</p> }
+        @if (error(); as message) { <p class="form-alert" role="alert"><app-icon name="alert" />{{ message }}</p> }
+        <div class="buttons">
+          <button type="button" class="btn" [disabled]="working() !== null" [attr.aria-busy]="working() === 'check'" (click)="check()"><span>Probar conexión</span></button>
+          @if (saved.kind === 'own') {
+            <button type="button" class="btn" [disabled]="working() !== null" (click)="edit()"><app-icon name="edit" /><span>Editar</span></button>
+          }
+          <button type="button" class="link danger" [disabled]="working() !== null" (click)="remove()">Quitar conexión</button>
+        </div>
+      </div>
+    } @else {
+      <div class="step">
+        <div class="head"><span class="n" aria-hidden="true">1</span><div><h3>{{ texts().connect }}</h3><p class="lead">{{ texts().connectLead }}</p></div></div>
+        <div class="field">
+          <label for="catalog-url">Dirección de los productos</label>
+          <input id="catalog-url" class="input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://api.miempresa.com/productos"
+            [value]="address().url" [disabled]="working() !== null" (input)="setAddress({ url: value($event) })" />
+          <p class="field-hint">{{ texts().addressHint }}</p>
+        </div>
+        <div class="field">
+          <label for="catalog-key">Clave de acceso <span class="opt">(opcional)</span></label>
+          @if (address().keepKey) {
+            <div class="kept">
+              <span>Clave guardada</span>
+              <button type="button" class="link" [disabled]="working() !== null" (click)="setAddress({ keepKey: false, key: '' })">Cambiar o quitar</button>
+            </div>
+          } @else {
+            <app-password-field>
+              <input id="catalog-key" class="input" type="password" autocomplete="new-password" placeholder="Sin clave" [value]="address().key" [disabled]="working() !== null"
+                (input)="setAddress({ key: value($event) })" />
+            </app-password-field>
+          }
+          <p class="field-hint">Déjala vacía si la API es pública. Se guarda cifrada y no se vuelve a mostrar.</p>
+        </div>
+        @if (!test() && error(); as message) { <p class="form-alert" role="alert"><app-icon name="alert" />{{ message }}</p> }
+        <div class="buttons">
+          <button type="button" class="btn" [class.btn--primary]="!test()" [disabled]="working() !== null" [attr.aria-busy]="working() === 'test'" (click)="runTest()"><span>Probar conexión</span></button>
+          @if (saved && !test()) { <button type="button" class="btn btn--ghost" [disabled]="working() !== null" (click)="stopEditing()"><span>Cancelar</span></button> }
+        </div>
+        @if (test(); as t) {
+          <p class="form-alert ok" role="status"><app-icon name="check" />Conexión lista. Encontramos {{ t.count }} {{ t.count === 1 ? 'producto' : 'productos' }}.</p>
+        }
+      </div>
+
+      @if (test()) {
+        <div class="step">
+          <div class="head"><span class="n" aria-hidden="true">2</span><div><h3>Confirma los datos</h3><p class="lead">Vortomi los reconoció solo. Corrige el que no coincida.</p></div></div>
+          @if (menus(); as m) {
+            <div class="field">
+              <span class="label">Nombre del producto</span>
+              <app-select-menu label="Nombre del producto" [options]="m.name" [value]="fields().name" [searchable]="m.name.length > 7" (picked)="setFields({ name: $event })" />
+            </div>
+            <div class="field">
+              <span class="label">Precio</span>
+              <app-select-menu label="Precio" [options]="m.price" [value]="fields().price" [searchable]="m.price.length > 7" (picked)="setFields({ price: $event })" />
+              <p class="field-hint">El que paga el cliente, no el de costo.</p>
+            </div>
+            <div class="field">
+              <span class="label">Moneda del precio</span>
+              <app-select-menu label="Moneda del precio" [options]="currencies" [value]="fields().currency" (picked)="setFields({ currency: $any($event) })" />
+              <p class="field-hint">
+                @if (fields().currency === 'VES') { Se pasan a dólares con la tasa de cambio de la empresa: puede haber una diferencia de céntimos. } @else { En qué moneda están los precios de la API. }
+              </p>
+            </div>
+            <div class="field">
+              <span class="label">Existencias <span class="opt">(opcional)</span></span>
+              <app-select-menu label="Existencias" [options]="m.stock" [value]="fields().stock ?? ''" [searchable]="m.stock.length > 7" (picked)="setFields({ stock: $event || null })" />
+              <p class="field-hint">Cuántas quedan. Sin este dato, el agente no dice cantidades.</p>
+            </div>
+            @if (m.available; as options) {
+              <div class="field">
+                <span class="label">Disponible para vender <span class="opt">(opcional)</span></span>
+                <app-select-menu label="Disponible para vender" [options]="options" [value]="fields().available ?? ''" (picked)="setFields({ available: $event || null })" />
+                <p class="field-hint">Si dice «No», el agente no ofrece ese producto.</p>
+              </div>
+            }
+          }
+        </div>
+
+        <div class="step">
+          <div class="head"><span class="n" aria-hidden="true">3</span><div><h3>{{ texts().previewTitle }}</h3><p class="lead">Revisa que los nombres y precios sean correctos antes de guardar.</p></div></div>
+          @if (preview(); as rows) {
+            @if (rows.length) {
+              <ul class="preview">
+                @for (row of rows; track $index) {
+                  <li [class.out]="!row.offered"><span class="grow">{{ row.name }}</span><b>{{ row.price }}</b><small>{{ row.availability }}</small></li>
+                }
+              </ul>
+            } @else {
+              <p class="form-alert warn"><app-icon name="alert" />Con esos datos, los primeros productos quedan sin nombre o sin precio. Elige otros.</p>
+            }
+          } @else {
+            <p class="form-alert info"><app-icon name="info" />{{ fields().currency ? 'Elige el nombre y el precio para ver tus productos.' : 'Elige la moneda del precio para ver los productos.' }}</p>
+          }
+          @if (error(); as message) { <p class="form-alert" role="alert"><app-icon name="alert" />{{ message }}</p> }
+          <div class="buttons">
+            <button type="button" class="btn btn--primary" [disabled]="working() !== null || !preview()?.length" [attr.aria-busy]="working() === 'save'" (click)="save()"><app-icon name="check" /><span>Guardar</span></button>
+            <button type="button" class="btn btn--ghost" [disabled]="working() !== null" (click)="stopEditing()"><span>Cancelar</span></button>
+          </div>
+        </div>
+      }
+    }
+  }
+</section>
