@@ -45,6 +45,7 @@ describe('an exemption in the console', () => {
     owedCents: 0,
     state,
     exemption: null,
+    freePlan: null,
     paidTotalCents: 0,
     paymentsCount: 0,
     lastPaidOn: null,

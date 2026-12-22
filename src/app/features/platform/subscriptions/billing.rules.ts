@@ -1,7 +1,10 @@
 import type { Tone } from '../../../shared/api/models';
 import type { BillingState, Day, ExemptionReason, SubscriptionRow } from '../../../shared/api/subscriptions';
 
-export type RowState = SubscriptionRow['state'];
+/** 'free': no paid plan, on its free one (mockup web-57). */
+export type RowState = SubscriptionRow['state'] | 'free';
+
+export const rowState = (row: Pick<SubscriptionRow, 'state'> & Partial<Pick<SubscriptionRow, 'freePlan'>>): RowState => (row.state === 'none' && row.freePlan ? 'free' : row.state);
 export type StateFilter = 'all' | RowState;
 
 /** The filters of Cobros (mockup web-37, frame 4), in this order. */
@@ -14,6 +17,7 @@ export const STATE_FILTERS: { id: StateFilter; label: string }[] = [
   { id: 'in_review', label: 'Pago en revisión' },
   { id: 'suspended', label: 'Suspendidas' },
   { id: 'exempt', label: 'Exoneradas' },
+  { id: 'free', label: 'Plan gratuito' },
   { id: 'none', label: 'Sin plan' },
 ];
 
@@ -24,8 +28,8 @@ export const addDays = (day: Day, days: number): Day => new Date(Date.parse(`${d
 const daysBetween = (from: Day, to: Day): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 
 /** «En gracia · 1 día»: the days of grace already gone, counting the due day's next one as the first. */
-export function stateLabel(row: Pick<SubscriptionRow, 'state' | 'nextDueOn'>, today: Day): { text: string; tone: Tone } {
-  switch (row.state) {
+export function stateLabel(row: Pick<SubscriptionRow, 'state' | 'nextDueOn'> & Partial<Pick<SubscriptionRow, 'freePlan'>>, today: Day): { text: string; tone: Tone } {
+  switch (rowState(row)) {
     case 'awaiting_first_payment':
       return { text: 'Esperando 1er pago', tone: 'amber' };
     case 'active':
@@ -42,6 +46,8 @@ export function stateLabel(row: Pick<SubscriptionRow, 'state' | 'nextDueOn'>, to
       return { text: 'Pago en revisión', tone: 'blue' };
     case 'exempt':
       return { text: 'Exonerada', tone: 'teal' };
+    case 'free':
+      return { text: 'Plan gratuito', tone: 'violet' };
     case 'none':
       return { text: 'Sin plan', tone: 'neutral' };
   }
@@ -65,16 +71,16 @@ export function billingFigures(rows: SubscriptionRow[]): BillingFigures {
   };
 }
 
-/** What needs the team first: suspended, in grace, awaiting, a payment to review, due soon, up to date, without a plan. */
-const ORDER: Record<RowState, number> = { suspended: 0, grace: 1, awaiting_first_payment: 2, in_review: 3, due_soon: 4, active: 5, exempt: 6, none: 7 };
+/** What needs the team first: suspended, in grace, awaiting, a payment to review, due soon, up to date, exempt, on the free plan, without a plan. */
+const ORDER: Record<RowState, number> = { suspended: 0, grace: 1, awaiting_first_payment: 2, in_review: 3, due_soon: 4, active: 5, exempt: 6, free: 7, none: 8 };
 
 export function sortRows(rows: SubscriptionRow[]): SubscriptionRow[] {
   return [...rows].sort(
-    (a, b) => ORDER[a.state] - ORDER[b.state] || (a.nextDueOn ?? '').localeCompare(b.nextDueOn ?? '') || a.tenantName.localeCompare(b.tenantName, 'es'),
+    (a, b) => ORDER[rowState(a)] - ORDER[rowState(b)] || (a.nextDueOn ?? '').localeCompare(b.nextDueOn ?? '') || a.tenantName.localeCompare(b.tenantName, 'es'),
   );
 }
 
-export const matchesFilter = (row: SubscriptionRow, filter: StateFilter): boolean => filter === 'all' || row.state === filter;
+export const matchesFilter = (row: SubscriptionRow, filter: StateFilter): boolean => filter === 'all' || rowState(row) === filter;
 
 /** Why a company is exempt (mockup web-49), in the order the console offers them. */
 export const EXEMPTION_REASONS: { value: ExemptionReason; label: string }[] = [
@@ -90,6 +96,12 @@ export const exemptionReasonLabel = (reason: ExemptionReason): string => EXEMPTI
 /** «Cliente fundador · hasta el 28 feb 2027», «Cuenta de demostración · sin fecha de fin». */
 export function exemptionLine(e: { reason: ExemptionReason; endsOn: Day | null }): string {
   return `${exemptionReasonLabel(e.reason)} · ${e.endsOn ? 'hasta el ' + dayText(e.endsOn, true) : 'sin fecha de fin'}`;
+}
+
+/** «hasta el 29 dic 2026», «empieza con su primer número», «sin vencimiento». */
+export function freePlanLine(plan: { days: number | null; endsOn: Day | null }): string {
+  if (plan.endsOn) return 'hasta el ' + dayText(plan.endsOn, true);
+  return plan.days === null ? 'sin vencimiento' : 'empieza con su primer número';
 }
 
 /** «3 dic», or «3 dic 2026» with the year. */

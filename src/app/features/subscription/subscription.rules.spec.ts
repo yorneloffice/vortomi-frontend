@@ -16,6 +16,8 @@ import {
   subscriptionEvents,
   subscriptionNotice,
   suspensionAt,
+  freePlanStatus,
+  planTitle,
   trialBadge,
   trialDaysLeft,
   trialNotice,
@@ -69,7 +71,7 @@ describe('the reminders', () => {
   });
 });
 
-describe('the trial, while the company has no plan', () => {
+describe('the free days, while the company has no plan', () => {
   it('counts the days left, today included', () => {
     expect(trialDaysLeft('2026-12-05', TODAY)).toBe(5);
     expect(trialDaysLeft('2026-12-01', TODAY)).toBe(1);
@@ -80,9 +82,23 @@ describe('the trial, while the company has no plan', () => {
   });
 
   it('asks to choose a plan, and once it is over a company locked out cannot close it', () => {
-    expect(trialNotice('2026-12-05', TODAY, true)).toMatchObject({ tone: 'soon', title: 'Elige tu plan.', detail: 'Te quedan 5 días de prueba (hasta el 5 dic).', dismissable: true });
-    expect(trialNotice('2026-11-30', TODAY, true)).toMatchObject({ tone: 'overdue', title: 'Tu prueba terminó.', dismissable: false });
-    expect(trialNotice('2026-11-30', TODAY, false)).toMatchObject({ title: 'Tu prueba terminó el 30 nov.', dismissable: true });
+    expect(trialNotice('2026-12-05', TODAY, true)).toMatchObject({ tone: 'soon', title: 'Elige tu plan.', detail: 'Te quedan 5 días gratis (hasta el 5 dic).', dismissable: true });
+    expect(trialNotice('2026-11-30', TODAY, true)).toMatchObject({ tone: 'overdue', title: 'Tus días gratis terminaron.', dismissable: false });
+    expect(trialNotice('2026-11-30', TODAY, false)).toMatchObject({ title: 'Tus días gratis terminaron el 30 nov.', dismissable: true });
+  });
+});
+
+describe('the free plan in words (mockup web-57)', () => {
+  it('says whether it waits for a number, has days left or never ends', () => {
+    expect(freePlanStatus(7, null, TODAY)).toEqual({ headline: '0,00 $', detail: 'Tus 7 días empiezan cuando conectes tu WhatsApp.' });
+    expect(freePlanStatus(7, '2026-12-05', TODAY)).toEqual({ headline: 'Te quedan 5 días', detail: 'Hasta el 5 dic. Después eliges un plan para seguir.' });
+    expect(freePlanStatus(7, TODAY, TODAY).headline).toBe('Hoy es tu último día');
+    expect(freePlanStatus(null, null, TODAY).detail).toContain('Sin fecha de fin');
+  });
+
+  it('never repeats the word plan', () => {
+    expect(planTitle('Gratis')).toBe('Plan Gratis');
+    expect(planTitle('Plan de inicio')).toBe('Plan de inicio');
   });
 });
 

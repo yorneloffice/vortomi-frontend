@@ -13,7 +13,7 @@ import { PlanList } from '../plans/plan-list';
 import { BillingSummary } from './billing-summary';
 import { PaymentReviewList } from './payment-review-list';
 import { PlatformPaymentReview } from './platform-payment-review';
-import { STATE_FILTERS, type StateFilter, billingFigures, dayText, exemptionLine, matchesFilter, sortRows, stateLabel } from './billing.rules';
+import { STATE_FILTERS, type StateFilter, billingFigures, dayText, exemptionLine, freePlanLine, matchesFilter, sortRows, stateLabel } from './billing.rules';
 import { PlatformSubscriptions } from './platform-subscriptions';
 
 type Tab = 'summary' | 'charges' | 'payments' | 'plans' | 'methods';
@@ -88,6 +88,7 @@ export class SubscriptionsPage {
   }
 
   protected readonly exemptionLine = exemptionLine;
+  protected readonly freePlanLine = freePlanLine;
 
   protected state(row: SubscriptionRow) {
     return stateLabel(row, this.today);

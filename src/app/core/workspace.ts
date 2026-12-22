@@ -44,6 +44,9 @@ export class Workspace {
     );
   });
 
+  /** The company has no WhatsApp number to work with. False until its data is in: an empty list says nothing before. */
+  readonly withoutNumber = computed(() => this.scopedSettings().length > 0 && !this.liveChannels().length);
+
   /** Pipeline, inventory and sales figures are on unless the company chose support only. */
   readonly sells = computed(() => (this.settings()?.workMode ?? 'sales_and_support') === 'sales_and_support');
 

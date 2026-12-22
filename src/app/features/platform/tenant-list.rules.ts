@@ -1,16 +1,16 @@
-import type { Tenant, TenantStatus } from '../../shared/api/models';
+import type { TenantStatus } from '../../shared/api/models';
 import type { TenantRow } from './platform.data';
 import type { TenantListInsight } from './tenant-insights.remote';
 
 /** The tabs of the list (mockup web-25): sign-ups in progress are grouped. */
-export type StatusTab = 'all' | 'active' | 'onboarding' | 'awaiting_owner' | 'suspended' | 'cancelled';
+export type StatusTab = 'all' | 'active' | 'onboarding' | 'no_number' | 'suspended' | 'cancelled';
 export type SortKey = 'activity' | 'name' | 'messages' | 'created';
 
 export const STATUS_TABS: { key: StatusTab; label: string }[] = [
   { key: 'all', label: 'Todas' },
   { key: 'active', label: 'Activas' },
   { key: 'onboarding', label: 'En alta' },
-  { key: 'awaiting_owner', label: 'Esperando al dueño' },
+  { key: 'no_number', label: 'Sin número' },
   { key: 'suspended', label: 'Suspendidas' },
   { key: 'cancelled', label: 'De baja' },
 ];
@@ -22,16 +22,19 @@ export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'created', label: 'Más nuevas' },
 ];
 
-const TAB_OF: Record<TenantStatus, StatusTab> = {
+const TAB_OF: Record<TenantStatus, Exclude<StatusTab, 'all' | 'no_number'>> = {
   active: 'active',
   draft: 'onboarding',
   awaiting_channel: 'onboarding',
-  awaiting_owner: 'awaiting_owner',
   suspended: 'suspended',
   cancelled: 'cancelled',
 };
 
-export const tabOf = (status: TenantStatus): StatusTab => TAB_OF[status];
+/** Live but with no WhatsApp number yet (or it took out the ones it had): its owner connects it in Canales y equipo. */
+export const withoutNumber = (row: TenantRow): boolean => row.tenant.status === 'active' && row.channels.every((c) => c.statusReason === 'removed');
+
+/** The tabs a company is counted in: «Sin número» is part of «Activas», not instead of it. */
+export const tabsOf = (row: TenantRow): StatusTab[] => ['all', TAB_OF[row.tenant.status], ...(withoutNumber(row) ? (['no_number'] as const) : [])];
 
 export const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
@@ -91,8 +94,8 @@ export function timeAgo(iso: string, now: Date): string {
 
 /** No activity for this long, on a company that should be working, reads as a warning. */
 export const QUIET_DAYS = 3;
-export const isQuiet = (tenant: Tenant, lastActivityAt: string | null, now: Date) =>
-  tenant.status === 'active' && (!lastActivityAt || now.getTime() - Date.parse(lastActivityAt) > QUIET_DAYS * 86_400_000);
+export const isQuiet = (row: TenantRow, lastActivityAt: string | null, now: Date) =>
+  row.tenant.status === 'active' && !withoutNumber(row) && (!lastActivityAt || now.getTime() - Date.parse(lastActivityAt) > QUIET_DAYS * 86_400_000);
 
 /** +12 for 12 % more than before; null when there is nothing to compare with. */
 export function percentChange(current: number, previous: number): number | null {

@@ -110,11 +110,32 @@ export interface PaymentReport {
   proof?: { mimeType: string; data: string } | null;
 }
 
-/** GET /tenants/:id/subscription: the company's plan, or its trial while it has none (mockup web-38). */
+/** A company's free plan (mockup web-57), as it was when the company got it. */
+export interface FreePlan {
+  name: string;
+  /** How long it lasts from the first number connected; null: it never ends. */
+  days: number | null;
+  benefits: string[];
+}
+
+/** GET and PUT /platform/free-plan: what each new company gets; off, nothing. */
+export interface FreePlanSettings extends FreePlan {
+  enabled: boolean;
+}
+
+/** GET /platform/tenants/:id/subscription: its plan, and its free one with its last day (null: not started, or no end). */
+export interface TenantSubscription {
+  subscription: SubscriptionView | null;
+  freePlan: (FreePlan & { endsOn: Day | null }) | null;
+}
+
+/** GET /tenants/:id/subscription: the company's plan, or its free one while it has none (mockups web-38 and web-57). */
 export interface CompanySubscriptionView {
   subscription: SubscriptionView | null;
-  /** The last day of its trial to choose a plan; null for a company that never had one. */
+  /** The last day of its free plan; null without one, before it starts, or with no end. */
   trialEndsOn: Day | null;
+  /** Its free plan; null for a company that never had one. */
+  freePlan: FreePlan | null;
   /** Its exemption from paying while it lasts: its last exempt day, or null with no end. */
   exemption: { endsOn: Day | null } | null;
   enforced: boolean;
@@ -134,6 +155,8 @@ export interface SubscriptionRow {
   state: BillingState | 'none';
   /** Its exemption while it lasts. */
   exemption: { reason: ExemptionReason; endsOn: Day | null } | null;
+  /** Its free plan while it lasts, for a company without a paid one. */
+  freePlan: (Omit<FreePlan, 'benefits'> & { endsOn: Day | null }) | null;
   /** What its approved payments add up to (what really arrived), and how many. */
   paidTotalCents: number;
   paymentsCount: number;

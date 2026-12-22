@@ -2,14 +2,14 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { RouterLink } from '@angular/router';
 import { Clock } from '../../../core/clock';
 import { toApiFailure } from '../../../core/api/api-error';
-import type { ExemptionView, SubscriptionView } from '../../../shared/api/subscriptions';
+import type { ExemptionView, SubscriptionView, TenantSubscription } from '../../../shared/api/subscriptions';
 import { formatUsdCents } from '../../../shared/format/money';
 import { Dialog } from '../../../shared/ui/dialog';
 import { Icon } from '../../../shared/ui/icon';
 import { Pill } from '../../../shared/ui/pill';
 import { Toaster } from '../../../shared/ui/toaster';
 import { AssignPlanDialog } from './assign-plan.dialog';
-import { addDays, dayText, exemptionReasonLabel, stateLabel } from './billing.rules';
+import { addDays, dayText, exemptionReasonLabel, freePlanLine, stateLabel } from './billing.rules';
 import { ExemptCompanyDialog } from './exempt-company.dialog';
 import { PlatformSubscriptions } from './platform-subscriptions';
 import { TenantPaymentHistory } from './tenant-payment-history';
@@ -66,7 +66,15 @@ import { TenantPaymentHistory } from './tenant-payment-history';
       </div>
     } @else {
       <div class="none">
-        <p class="muted">Todavía no tiene plan: no se le cobra nada.</p>
+        @if (freePlan(); as f) {
+          @if (freePlanOver()) {
+            <p class="muted">Su plan gratuito «{{ f.name }}» terminó el {{ date(f.endsOn!, true) }} y todavía no elige otro.</p>
+          } @else {
+            <p class="muted">Usa el plan gratuito «{{ f.name }}»: {{ freePlanLine(f) }}. No se le cobra nada.</p>
+          }
+        } @else {
+          <p class="muted">Todavía no tiene plan: no se le cobra nada.</p>
+        }
         <div class="acts center">
           <button type="button" class="btn btn--primary btn--sm" (click)="assigning.set(true)">Asignar plan</button>
           <button type="button" class="btn btn--sm" (click)="exempting.set(true)">Exonerar del pago</button>
@@ -83,7 +91,7 @@ import { TenantPaymentHistory } from './tenant-payment-history';
         <li><app-icon name="check" /><span>Desde hoy verá el aviso para elegir y pagar su plan.</span></li>
         <li><app-icon name="check" /><span>El {{ date(removeAfter(), true) }} vuelve a las reglas de siempre.</span></li>
       </ul>
-      <p class="hint"><app-icon name="info" />Los 7 días le dan el mismo aviso que una prueba gratis que termina. Para que termine otro día, usa «Cambiar» y elige la fecha.</p>
+      <p class="hint"><app-icon name="info" />Los 7 días le dan el mismo aviso que un plan gratuito que termina. Para que termine otro día, usa «Cambiar» y elige la fecha.</p>
       @if (removeError(); as message) { <div class="form-alert" role="alert"><app-icon name="alert" />{{ message }}</div> }
       <ng-container dialog-actions>
         <button type="button" class="btn" [disabled]="busy()" (click)="removing.set(false)">Cancelar</button>
@@ -125,6 +133,13 @@ export class TenantSubscriptionBox {
   protected readonly today = new Date(inject(Clock).now().getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
 
   protected readonly subscription = signal<SubscriptionView | null>(null);
+  /** Its free plan (mockup web-57): only matters while it has no paid one. */
+  protected readonly freePlan = signal<TenantSubscription['freePlan']>(null);
+  protected readonly freePlanOver = computed(() => {
+    const endsOn = this.freePlan()?.endsOn;
+    return !!endsOn && endsOn < this.today;
+  });
+  protected readonly freePlanLine = freePlanLine;
   protected readonly exemption = signal<ExemptionView | null>(null);
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
@@ -137,7 +152,7 @@ export class TenantSubscriptionBox {
   protected readonly state = computed(() => {
     if (this.exemption()) return stateLabel({ state: 'exempt', nextDueOn: null }, this.today);
     const s = this.subscription();
-    return stateLabel(s ? { state: s.state, nextDueOn: s.nextDueOn } : { state: 'none', nextDueOn: null }, this.today);
+    return stateLabel(s ? { state: s.state, nextDueOn: s.nextDueOn } : { state: 'none', nextDueOn: null, freePlan: this.freePlanOver() ? null : this.freePlan() }, this.today);
   });
   /** «Quitar exoneración» ends it 7 days from today (mockup web-49, frame 6). */
   protected readonly removeEnd = computed(() => addDays(this.today, 7));
@@ -154,8 +169,9 @@ export class TenantSubscriptionBox {
     this.loaded.set(false);
     this.failed.set(false);
     try {
-      const [subscription, exemption] = await Promise.all([this.subscriptions.view(this.tenantId()), this.subscriptions.exemption(this.tenantId())]);
+      const [{ subscription, freePlan }, exemption] = await Promise.all([this.subscriptions.view(this.tenantId()), this.subscriptions.exemption(this.tenantId())]);
       this.subscription.set(subscription);
+      this.freePlan.set(freePlan ?? null);
       this.exemption.set(exemption);
     } catch {
       this.failed.set(true);
@@ -176,7 +192,7 @@ export class TenantSubscriptionBox {
     this.exempting.set(false);
     this.toaster.show(changed ? 'Exoneración actualizada.' : `${this.tenantName()} quedó exonerada del pago.`);
     // What it owed was forgiven: its subscription reads again.
-    void this.subscriptions.view(this.tenantId()).then((s) => this.subscription.set(s), () => undefined);
+    void this.subscriptions.view(this.tenantId()).then(({ subscription }) => this.subscription.set(subscription), () => undefined);
   }
 
   protected async remove(): Promise<void> {

@@ -134,10 +134,10 @@ export function alertCopy(alert: PlatformAlert): AlertCopy {
     case 'onboarding_stalled':
       return n(alert, 'waitingOwner')
         ? {
-            title: 'El dueño todavía no conecta su número',
-            text: `El alta se hizo hace ${n(alert, 'days')} días y la empresa sigue esperando su número.`,
-            todo: 'llamarlo y conectarlo con él.',
-            action: company && { label: 'Abrir el alta', link: company },
+            title: 'No tiene un número de WhatsApp conectado',
+            text: `Se registró hace ${n(alert, 'days')} días. Puede usar su panel, pero todavía no recibe mensajes de sus clientes.`,
+            todo: 'llamar al dueño y ayudarle a conectarlo en Canales y equipo.',
+            action: company && { label: 'Ver la empresa', link: company },
           }
         : {
             title: 'El alta quedó a medias',

@@ -6,8 +6,8 @@
     <section class="card done">
       <span class="big"><app-icon name="check" [stroke]="3" /></span>
       @if (state.ownerInvited()) {
-        <h2>Invitación lista para {{ company.adminName }}</h2>
-        <p class="owner-note">{{ company.name }} queda <b>esperando al dueño</b>: cuando conecte su número desde su panel, la empresa se activa sola. Si pasan 3 días sin que lo haga, aparece en Alertas.</p>
+        <h2>{{ company.name }} está activa</h2>
+        <p class="owner-note">Todavía no tiene número: {{ company.adminName }} lo conecta cuando quiera, en <b>Canales y equipo</b>. Si pasan 3 días sin que lo haga, aparece en Alertas.</p>
       } @else {
         <h2>{{ company.name }} está activa</h2>
       }

@@ -9,7 +9,7 @@ export interface SignupLaunchConfig {
 
 /** How Meta's window ended. `done` carries what the server needs; the code lives 30 seconds. */
 export type SignupOutcome =
-  | { kind: 'done'; code: string; wabaId: string; phoneNumberId: string }
+  | { kind: 'done'; code: string; wabaId: string; phoneNumberId: string | null }
   | { kind: 'cancelled' }
   | { kind: 'error'; message: string };
 
@@ -34,6 +34,9 @@ const SDK_URL = 'https://connect.facebook.net/es_LA/sdk.js';
 const SESSION_WAIT_MS = 5_000;
 const REUSED_LOGIN =
   'Meta usó tu conexión anterior y no te dejó elegir el número. Pulsa otra vez y, en la ventana de Meta, elige «Editar configuración» en vez de «Continuar».';
+
+const NOT_FINISHED =
+  'Meta registró tu cuenta, pero no nos entregó el permiso para conectarla. Pulsa otra vez, elige el mismo número y, en la última pantalla, pulsa el botón azul («Ir a la configuración de la función» o «Finalizar») sin cerrar la ventana con la X. La tarjeta la puedes agregar después.';
 
 /** Only Meta's own pages may tell us how the window ended. */
 function fromFacebook(origin: string): boolean {
@@ -101,7 +104,7 @@ export class MetaSignup {
   /** Opens the window. Call it straight from the click, after prepare() resolved. */
   run(fb: FacebookSdk, config: SignupLaunchConfig): Promise<SignupOutcome> {
     return new Promise((resolve) => {
-      let session: { wabaId: string; phoneNumberId: string } | null = null;
+      let session: { wabaId: string; phoneNumberId: string | null } | null = null;
       let ended: SignupOutcome | null = null;
       let code: string | null = null;
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -121,11 +124,12 @@ export class MetaSignup {
         if (message.event.startsWith('FINISH')) {
           const wabaId = digits(message.data['waba_id']);
           const phoneNumberId = digits(message.data['phone_number_id']);
-          if (wabaId && phoneNumberId) session = { wabaId, phoneNumberId };
-          else ended = { kind: 'error', message: 'Meta no indicó qué número elegiste. Vuelve a intentarlo.' };
-        } else if (message.event === 'CANCEL') {
+          // A WhatsApp Business app number may finish with its account only: the server finds the number.
+          if (wabaId) session = { wabaId, phoneNumberId };
+          else ended = { kind: 'error', message: 'Meta no indicó qué cuenta elegiste. Vuelve a intentarlo.' };
+        } else if (message.event === 'CANCEL' && !message.data['error_message']) {
           ended = { kind: 'cancelled' };
-        } else if (message.event === 'ERROR') {
+        } else if (message.event === 'CANCEL' || message.event === 'ERROR') {
           const detail = message.data['error_message'];
           ended = { kind: 'error', message: typeof detail === 'string' && detail ? `Meta respondió: ${detail}` : 'Meta no pudo completar la conexión.' };
         }
@@ -136,7 +140,8 @@ export class MetaSignup {
       fb.login(
         (response) => {
           code = response.authResponse?.code ?? null;
-          if (!code) return finish(ended ?? { kind: 'cancelled' });
+          // Meta says it finished but gives no code (closed with the X, for one): nothing can be connected.
+          if (!code) return finish(ended ?? (session ? { kind: 'error', message: NOT_FINISHED } : { kind: 'cancelled' }));
           settle();
           // The account and number come in a separate message; usually before this answer. A login
           // without it is Meta reusing an earlier sign-in («Continuar como…») and skipping WhatsApp's steps.

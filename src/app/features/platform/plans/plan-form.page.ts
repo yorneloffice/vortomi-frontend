@@ -9,8 +9,9 @@ import { Skeleton } from '../../../shared/ui/skeleton';
 import { Switch } from '../../../shared/ui/switch';
 import { Toaster } from '../../../shared/ui/toaster';
 import { UnsavedChanges } from '../../../shared/ui/unsaved-changes';
-import { MAX_BENEFITS, MAX_DISCOUNT, PERIOD_LABEL, PLAN_PERIODS, type Plan } from './plan.models';
+import { MAX_DISCOUNT, PERIOD_LABEL, PLAN_PERIODS, type Plan } from './plan.models';
 import { EMPTY_DRAFT, type PlanDraft, changesOf, changesWhatTheyPay, companiesText, draftOf, readDraft } from './plan.rules';
+import { BenefitsEditor, withPending } from './benefits-editor';
 import { PlanCard } from './plan-card';
 import { PlatformPlans } from './platform-plans';
 
@@ -25,7 +26,7 @@ const LIST_QUERY = { tab: 'plans' };
  */
 @Component({
   selector: 'app-plan-form-page',
-  imports: [Icon, NumericInput, PlanCard, RouterLink, Skeleton, Switch],
+  imports: [BenefitsEditor, Icon, NumericInput, PlanCard, RouterLink, Skeleton, Switch],
   template: `
     <header class="page-top">
       <nav class="crumbs" aria-label="Ruta"><a [routerLink]="list" [queryParams]="listQuery">Planes</a><app-icon name="chev-right" /><span>{{ isNew() ? 'Nuevo' : original()?.name ?? '…' }}</span></nav>
@@ -78,28 +79,7 @@ const LIST_QUERY = { tab: 'plans' };
               </div>
               <p class="field-hint">Del 0 al {{ maxDiscount }} %. Cada tramo vale desde esa cantidad de meses: si paga 4 meses, recibe el de 3.</p>
             </div>
-            <div class="field">
-              <span class="label">Beneficios <span class="opt">{{ d.benefits.length }} de {{ maxBenefits }}</span></span>
-              @if (d.benefits.length) {
-                <ul class="benefits">
-                  @for (benefit of d.benefits; track $index; let i = $index) {
-                    <li [class.dragging]="dragging() === i" draggable="true" (dragstart)="dragStart(i, $event)" (dragover)="dragOver(i, $event)" (drop)="dragEnd($event)" (dragend)="dragEnd()">
-                      <span class="handle" aria-hidden="true">⋮⋮</span>
-                      <input class="input" maxlength="120" [attr.aria-label]="'Beneficio ' + (i + 1)" [value]="benefit" (input)="setBenefit(i, text($event))" />
-                      <button type="button" class="icon-btn danger" [attr.aria-label]="'Quitar ' + benefit" (click)="removeBenefit(i)"><app-icon name="x" /></button>
-                    </li>
-                  }
-                </ul>
-              }
-              @if (d.benefits.length < maxBenefits) {
-                <div class="add">
-                  <span aria-hidden="true"></span>
-                  <input class="input" maxlength="120" placeholder="Ej.: Soporte prioritario" aria-label="Nuevo beneficio" [value]="newBenefit()"
-                    (input)="newBenefit.set(text($event))" (keydown.enter)="addBenefit($event)" />
-                  <button type="button" class="btn btn--primary plus" aria-label="Agregar beneficio" [disabled]="!newBenefit().trim()" (click)="addBenefit()"><app-icon name="plus" /></button>
-                </div>
-              }
-            </div>
+            <app-benefits-editor [benefits]="d.benefits" (benefitsChange)="patch({ benefits: $event })" [(pending)]="newBenefit" />
 
             @if (error(); as message) { <p class="form-alert" role="alert"><app-icon name="alert" />{{ message }}</p> }
             <footer class="bar">
@@ -146,13 +126,6 @@ const LIST_QUERY = { tab: 'plans' };
     .pct { display: flex; align-items: center; gap: 6px; }
     .pct .input { text-align: right; }
     .pct i { font-style: normal; font-weight: 500; color: var(--color-text-muted); }
-    .benefits { list-style: none; display: flex; flex-direction: column; gap: 8px; }
-    /* The benefits and the row that adds one share the same columns: handle, field, button. */
-    .benefits li, .add { display: grid; grid-template-columns: 18px minmax(0, 1fr) 42px; gap: 8px; align-items: center; }
-    .benefits .icon-btn { justify-self: center; }
-    .plus { width: 42px; height: 42px; padding: 0; justify-content: center; }
-    .benefits li.dragging { opacity: 0.4; }
-    .handle { color: var(--color-text-faint); letter-spacing: -2px; cursor: grab; }
     .bar { display: flex; flex-direction: row; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 6px; }
     .visible { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--color-text-2); }
     .spacer { flex: 1; }
@@ -171,7 +144,6 @@ export class PlanFormPage {
   protected readonly listQuery = LIST_QUERY;
   protected readonly periods = PLAN_PERIODS;
   protected readonly periodLabel = PERIOD_LABEL;
-  protected readonly maxBenefits = MAX_BENEFITS;
   protected readonly maxDiscount = MAX_DISCOUNT;
   protected readonly companiesText = companiesText;
 
@@ -184,7 +156,6 @@ export class PlanFormPage {
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly dragging = signal<number | null>(null);
   /** The other plans' names: two plans never share one. */
   private readonly takenNames = signal<string[]>([]);
   /** What the form started from: leaving with anything else asks first. */
@@ -212,48 +183,11 @@ export class PlanFormPage {
     this.patch({ discounts: { ...this.draft().discounts, [period]: value } });
   }
 
-  protected setBenefit(index: number, value: string): void {
-    this.patch({ benefits: this.draft().benefits.map((b, i) => (i === index ? value : b)) });
-  }
-
-  protected addBenefit(event?: Event): void {
-    event?.preventDefault();
-    const benefit = this.newBenefit().trim();
-    if (!benefit || this.draft().benefits.length >= MAX_BENEFITS) return;
-    this.patch({ benefits: [...this.draft().benefits, benefit] });
-    this.newBenefit.set('');
-  }
-
-  protected removeBenefit(index: number): void {
-    this.patch({ benefits: this.draft().benefits.filter((_, i) => i !== index) });
-  }
-
-  protected dragStart(index: number, event: DragEvent): void {
-    this.dragging.set(index);
-    event.dataTransfer?.setData('text/plain', String(index));
-  }
-
-  protected dragOver(index: number, event: DragEvent): void {
-    const from = this.dragging();
-    if (from === null) return;
-    event.preventDefault();
-    if (from === index) return;
-    const benefits = [...this.draft().benefits];
-    const [moved] = benefits.splice(from, 1);
-    benefits.splice(index, 0, moved!);
-    this.patch({ benefits });
-    this.dragging.set(index);
-  }
-
-  protected dragEnd(event?: DragEvent): void {
-    event?.preventDefault();
-    this.dragging.set(null);
-  }
-
   protected async save(): Promise<void> {
     if (this.saving()) return;
     // A benefit typed but not added yet is added: nobody expects it to be dropped.
-    if (this.newBenefit().trim()) this.addBenefit();
+    this.patch({ benefits: withPending(this.draft().benefits, this.newBenefit()) });
+    this.newBenefit.set('');
     const read = readDraft(this.draft(), parsePriceCents, this.takenNames());
     if ('problem' in read) return this.error.set(read.problem);
     const original = this.original();

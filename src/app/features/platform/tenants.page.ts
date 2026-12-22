@@ -24,7 +24,7 @@ import {
   percentChange,
   sortRows,
   sumOf,
-  tabOf,
+  tabsOf,
   timeAgo,
 } from './tenant-list.rules';
 import { UnclassifiedTypes } from './unclassified-types';
@@ -70,9 +70,7 @@ export class TenantsPage {
   protected readonly tabCounts = computed(() => {
     const counts = new Map<StatusTab, number>(STATUS_TABS.map((t) => [t.key, 0]));
     for (const row of this.data.rows()) {
-      counts.set('all', counts.get('all')! + 1);
-      const tab = tabOf(row.tenant.status);
-      counts.set(tab, counts.get(tab)! + 1);
+      for (const tab of tabsOf(row)) counts.set(tab, counts.get(tab)! + 1);
     }
     return counts;
   });
@@ -80,7 +78,7 @@ export class TenantsPage {
   protected readonly rows = computed(() => {
     const filtered = this.data
       .rows()
-      .filter((r) => this.tab() === 'all' || tabOf(r.tenant.status) === this.tab())
+      .filter((r) => tabsOf(r).includes(this.tab()))
       .filter((r) => this.plan() === 'all' || r.tenant.plan === this.plan())
       .filter((r) => matchesSearch(r, this.typeOf(r.tenant), this.search()));
     return sortRows(filtered, this.sort(), this.insights.byTenant());
@@ -94,7 +92,7 @@ export class TenantsPage {
     const agents = (list?.items ?? []).filter((i) => i.agentEnabled).length;
     return {
       active: rows.filter((r) => r.tenant.status === 'active').length,
-      onboarding: rows.filter((r) => ['draft', 'awaiting_channel', 'awaiting_owner'].includes(r.tenant.status)).length,
+      onboarding: rows.filter((r) => ['draft', 'awaiting_channel'].includes(r.tenant.status)).length,
       suspended: rows.filter((r) => r.tenant.status === 'suspended').length,
       connected: channels.filter((c) => c.status === 'connected').length,
       numbers: channels.length,
@@ -136,7 +134,7 @@ export class TenantsPage {
   }
 
   protected quiet(row: TenantRow): boolean {
-    return isQuiet(row.tenant, this.insight(row)?.lastActivityAt ?? null, this.now());
+    return isQuiet(row, this.insight(row)?.lastActivityAt ?? null, this.now());
   }
 
   /** The agent's use of the month, warned from 90 %. */

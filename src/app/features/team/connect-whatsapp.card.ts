@@ -51,6 +51,7 @@ type Connected = Extract<ConnectResult, { kind: 'connected' }>;
         <span class="wa"><app-whatsapp-logo /></span>
         <b>¿Otro número?</b>
         <p>Conéctalo tú mismo. Si es tu WhatsApp Business, lo sigues usando en tu teléfono.</p>
+        @if (signup.problem(); as message) { <div class="form-alert warn" role="alert"><app-icon name="alert" />{{ message }}</div> }
         <button type="button" class="btn btn--whatsapp" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="connect()">
           <app-whatsapp-logo /><span>Conectar con WhatsApp</span>
         </button>
@@ -66,6 +67,7 @@ type Connected = Extract<ConnectResult, { kind: 'connected' }>;
           <li><i>2</i>Tu teléfono con WhatsApp Business a la mano</li>
           <li><i>3</i>Una tarjeta Visa o Mastercard para pagarle a Meta</li>
         </ol>
+        @if (signup.problem(); as message) { <div class="form-alert warn" role="alert"><app-icon name="alert" />{{ message }}</div> }
         <button type="button" class="btn btn--whatsapp btn--lg" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="connect()">
           <app-whatsapp-logo /><span>Conectar con WhatsApp</span>
         </button>
@@ -261,8 +263,6 @@ export class ConnectWhatsappCard {
       if (outcome.kind === 'connected') {
         this.connected.set(outcome);
         this.toaster.show(`Número ${outcome.result.displayNumber} conectado`);
-      } else if (outcome.kind === 'error') {
-        this.toaster.show(outcome.message, 'info');
       }
     });
   }

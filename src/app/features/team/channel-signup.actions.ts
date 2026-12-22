@@ -15,6 +15,8 @@ export function metaBillingUrl(wabaId: string): string {
   return `https://business.facebook.com/wa/manage/home/?waba_id=${encodeURIComponent(wabaId)}`;
 }
 
+const NOT_CONNECTED = 'La ventana de Meta se cerró antes de terminar: tu número todavía no está conectado. Pulsa otra vez y, en la última pantalla, pulsa el botón azul («Ir a la configuración de la función» o «Finalizar»).';
+
 export type SignupState = 'unavailable' | 'loading' | 'ready';
 
 export type ConnectResult = { kind: 'connected'; result: ApiSignupResult; wabaId: string } | { kind: 'cancelled' } | { kind: 'error'; message: string };
@@ -34,6 +36,8 @@ export class ChannelSignupActions {
 
   readonly state = signal<SignupState>('unavailable');
   readonly connecting = signal(false);
+  /** Why the last try did not connect; it stays on screen until the next one. */
+  readonly problem = signal<string | null>(null);
   private config: SignupLaunchConfig | null = null;
   private sdk: Sdk | null = null;
   private preparedFor: Id | null = null;
@@ -42,6 +46,7 @@ export class ChannelSignupActions {
   async prepare(tenantId: Id): Promise<void> {
     if (!this.remote || !tenantId || this.preparedFor === tenantId) return;
     this.preparedFor = tenantId;
+    this.problem.set(null);
     this.state.set('loading');
     try {
       const launch = await this.remote.signupLaunch(tenantId);
@@ -61,16 +66,22 @@ export class ChannelSignupActions {
     const { remote, sdk, config } = this;
     if (!remote || !sdk || !config || this.connecting()) return Promise.resolve({ kind: 'cancelled' });
     this.connecting.set(true);
+    this.problem.set(null);
     return this.meta
       .run(sdk, config)
       .then(async (outcome): Promise<ConnectResult> => {
         if (outcome.kind !== 'done') return outcome;
-        const result = await remote.connectSignup(tenantId, { code: outcome.code, wabaId: outcome.wabaId, phoneNumberId: outcome.phoneNumberId });
+        const result = await remote.connectSignup(tenantId, { code: outcome.code, wabaId: outcome.wabaId, ...(outcome.phoneNumberId ? { phoneNumberId: outcome.phoneNumberId } : {}) });
         // The new number shows at once in this screen, the inbox and the filters.
         await this.remoteSession.loadCompany(tenantId);
         return { kind: 'connected', result, wabaId: outcome.wabaId };
       })
       .catch((error: unknown): ConnectResult => ({ kind: 'error', message: toApiFailure(error).message }))
+      .then((outcome) => {
+        if (outcome.kind === 'error') this.problem.set(outcome.message);
+        if (outcome.kind === 'cancelled') this.problem.set(NOT_CONNECTED);
+        return outcome;
+      })
       .finally(() => this.connecting.set(false));
   }
 }

@@ -13,6 +13,7 @@ const row = (tenantId: string, state: SubscriptionRow['state'], owedCents = 0): 
   owedCents,
   state,
   exemption: null,
+  freePlan: null,
   paidTotalCents: 0,
   paymentsCount: 0,
   lastPaidOn: null,

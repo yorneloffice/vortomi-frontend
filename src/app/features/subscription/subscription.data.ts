@@ -4,7 +4,7 @@ import { API_CONFIG } from '../../core/api/api-config';
 import { Clock } from '../../core/clock';
 import { CompanyLock } from '../../core/company-lock';
 import { Session } from '../../core/session';
-import type { CompanySubscriptionView, SubscriptionPayment, SubscriptionView } from '../../shared/api/subscriptions';
+import type { CompanySubscriptionView, FreePlan, SubscriptionPayment, SubscriptionView } from '../../shared/api/subscriptions';
 import { formatUsdCents } from '../../shared/format/money';
 import type { CompanyPlan, Period } from './subscription.models';
 import { PREVIEW_PLANS, previewChoice, previewView } from './subscription.preview';
@@ -15,7 +15,7 @@ const TICK_MS = 15_000;
 
 /**
  * The company's Suscripción (mockups web-37 and web-38): its plan, what it owes and until when, or
- * its trial while it has no plan, from GET /tenants/:id/subscription; Vortomi's active plans; and
+ * its free plan while it has none, from GET /tenants/:id/subscription; Vortomi's active plans; and
  * choosing its plan itself. Only the company's owner and admins read it. The banner, the menu count
  * and the lock screen come from here.
  */
@@ -34,7 +34,8 @@ export class SubscriptionData {
 
   /** null: the company has no plan yet. */
   readonly subscription = signal<SubscriptionView | null>(null);
-  /** The last day of its trial to choose a plan (only matters while it has none). */
+  /** Its free plan (mockup web-57), and its last day (null before it starts, or with no end); they only matter while it has no plan. */
+  readonly freePlan = signal<FreePlan | null>(null);
   readonly trialEndsOn = signal<string | null>(null);
   /** Its exemption from paying while it lasts (mockup web-49): nothing is charged, nothing locks. */
   readonly exemption = signal<CompanySubscriptionView['exemption']>(null);
@@ -49,7 +50,7 @@ export class SubscriptionData {
     const s = this.subscription();
     return s ? countdownTarget(s) : null;
   });
-  /** Without a plan, the trial's days left (0 once it is over); null with a plan or no trial. */
+  /** Without a plan, the free plan's days left (0 once it is over); null with a plan, or with no days counting. */
   readonly trialLeft = computed(() => {
     const endsOn = this.trialEndsOn();
     return this.subscription() || !endsOn ? null : trialDaysLeft(endsOn, this.today());
@@ -91,7 +92,7 @@ export class SubscriptionData {
       const tenantId = this.session.tenant()?.id;
       const admin = this.session.isTenantAdmin();
       untracked(() => {
-        this.apply({ subscription: null, trialEndsOn: null, exemption: null, enforced: false, rate: null });
+        this.apply({ subscription: null, trialEndsOn: null, freePlan: null, exemption: null, enforced: false, rate: null });
         this.loaded.set(false);
         if (tenantId && admin) void this.load();
       });
@@ -163,6 +164,7 @@ export class SubscriptionData {
   private apply(view: CompanySubscriptionView): void {
     this.subscription.set(view.subscription);
     this.trialEndsOn.set(view.trialEndsOn);
+    this.freePlan.set(view.freePlan ?? null);
     this.exemption.set(view.exemption);
     this.enforced.set(view.enforced);
     this.rate.set(view.rate);

@@ -10,13 +10,12 @@
 
     @if (byOwner) {
       <section class="card sec">
-        <h2>Invitamos al dueño y lo conecta desde su panel</h2>
+        <h2>La empresa queda activa sin número</h2>
         <ol class="olist">
           <li><span>Le llega ahora la invitación a <b>{{ state.company().adminName }}</b> ({{ state.company().adminEmail }}). Crea su contraseña y entra.</span></li>
-          <li><span>En su panel ve una sola pantalla: <b>«Conectar con WhatsApp»</b>. Lo hace con su Facebook y su teléfono, sin pasar ningún dato por nosotros.</span></li>
-          <li><span>Cuando su número queda conectado, <b>la empresa se activa sola</b> y entra a su panel. Aquí la verás activa.</span></li>
+          <li><span>Entra a su panel completo: puede cargar su inventario, preparar su agente e invitar a su equipo.</span></li>
+          <li><span>Conecta su WhatsApp cuando quiera, en <b>Canales y equipo</b>, con su Facebook y su teléfono. Desde ese momento recibe mensajes.</span></li>
         </ol>
-        <div class="form-alert info mt"><app-icon name="info" /><span>El botón del dueño funciona cuando Meta apruebe nuestra app. Mientras tanto, Meta le dirá que todavía no puede incorporarlo; para empresas que deban empezar ya, elige «Lo conectamos nosotros».</span></div>
         @if (state.error(); as message) {
           <div class="form-alert mt" role="alert"><app-icon name="alert" />{{ message }}</div>
         }
@@ -174,7 +173,7 @@
     <button type="button" class="btn btn--primary" (click)="state.goTo(2)"><span>Siguiente: probar</span><app-icon name="arrow" /></button>
   } @else if (byOwner) {
     <button type="button" class="btn btn--primary" (click)="inviteOwner()" [disabled]="inviting()" [attr.aria-busy]="inviting()">
-      <span>Invitar al dueño</span><app-icon name="arrow" />
+      <span>Activar e invitar al dueño</span><app-icon name="arrow" />
     </button>
   } @else {
     <button type="submit" form="channel-form" class="btn btn--primary" [disabled]="connecting() || !selected() || allTaken()" [attr.aria-busy]="connecting()">

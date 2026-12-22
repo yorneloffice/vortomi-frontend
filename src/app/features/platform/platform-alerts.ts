@@ -20,13 +20,14 @@ export function sampleAlertReport(tenants: Tenant[], channels: ChannelAccount[],
   const alerts: PlatformAlert[] = [];
 
   for (const tenant of live) {
-    const unfinished = tenant.status === 'draft' || tenant.status === 'awaiting_channel' || tenant.status === 'awaiting_owner';
+    const withoutNumber = tenant.status === 'active' && !channels.some((c) => c.tenantId === tenant.id && c.statusReason !== 'removed');
+    const unfinished = tenant.status === 'draft' || tenant.status === 'awaiting_channel' || withoutNumber;
     const days = Math.floor((now.getTime() - new Date(tenant.createdAt).getTime()) / DAY_MS);
     if (unfinished && days >= STALLED_ONBOARDING_DAYS) {
       alerts.push({
         id: `${tenant.id}:onboarding`, kind: 'onboarding_stalled', severity: 'warning', category: 'onboarding',
         tenantId: tenant.id, tenantName: tenant.name, channelId: null, channelLabel: null, since: tenant.createdAt,
-        facts: { days, waitingOwner: tenant.status === 'awaiting_owner' ? 1 : 0 },
+        facts: { days, waitingOwner: withoutNumber ? 1 : 0 },
       });
     }
   }

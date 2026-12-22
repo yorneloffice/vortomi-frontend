@@ -147,7 +147,6 @@ const MESSAGES: Record<string, string> = {
 
   // Platform console
   tenant_not_found: 'Esa empresa ya no existe.',
-  no_channel: 'La empresa necesita un número conectado antes de activarse.',
   waba_taken: 'Esa cuenta de WhatsApp ya pertenece a otra empresa de la plataforma.',
   phone_number_taken: 'Ese número ya está conectado a una empresa de la plataforma.',
   email_taken: 'Ese correo ya lo usa otra cuenta de Vortomi. Escribe otro.',
@@ -158,7 +157,7 @@ const MESSAGES: Record<string, string> = {
   already_platform_admin: 'Esa persona ya entra a la consola.',
   platform_admin_not_found: 'Esa persona ya no es administradora de la consola.',
   not_on_yourself: 'Eso no se puede hacer sobre tu propia cuenta. Pídeselo a otro administrador de la consola.',
-  not_a_draft: 'Solo se puede pedir al dueño que conecte el número en un alta sin número todavía.',
+  not_a_draft: 'Esta empresa ya está registrada: invita a sus administradores desde su ficha.',
   not_discardable: 'Solo se puede descartar un alta a medias que todavía no tiene número, personas ni invitaciones. Para lo demás usa «Dar de baja».',
   meta_refused:
     'Meta no deja ver esa cuenta con ese token. Revisa el identificador y que en Meta Business el usuario del sistema tenga asignadas la cuenta de WhatsApp y también su «cuenta de mensajes».',
@@ -167,6 +166,7 @@ const MESSAGES: Record<string, string> = {
     'El token no tiene permiso para esto. Si la cuenta es de otra empresa, Meta solo lo permite cuando nos apruebe el acceso avanzado.',
   signup_unavailable: 'La conexión con WhatsApp todavía no está disponible. Escríbenos a soporte y la hacemos contigo.',
   signup_code_rejected: 'Meta tardó demasiado en confirmar la conexión. Pulsa «Conectar WhatsApp» otra vez.',
+  signup_number_unclear: 'Meta no nos dijo cuál de tus números elegiste. Escríbenos y lo terminamos contigo.',
   signup_grant_mismatch: 'Meta no nos dio permiso sobre esa cuenta. Vuelve a conectar y acepta todos los permisos que pide.',
 
   // A company's own API as its catalog (Ajustes → Inventario)

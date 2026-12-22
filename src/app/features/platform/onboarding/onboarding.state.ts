@@ -340,8 +340,8 @@ export class OnboardingState {
   }
 
   /**
-   * Step 2, «El dueño, desde su panel»: invites the admin of step 1 now; the company waits for them
-   * (no number, no test here) and goes live by itself once they connect it.
+   * Step 2, «El dueño, después»: the company is live now and the admin of step 1 is invited (no
+   * number, no test here); they connect the WhatsApp later, in Canales y equipo.
    */
   async inviteOwner(): Promise<void> {
     const tenantId = this.tenantId();
@@ -366,8 +366,8 @@ export class OnboardingState {
         acceptedAt: null,
         createdAt: this.now(),
       });
-      this.directory.updateTenant(tenantId, { status: 'awaiting_owner' });
-      this.platform.audit(tenantId, 'invitation.sent', `El dueño conectará su número: invitación a ${draft.adminEmail.trim()}`);
+      this.directory.updateTenant(tenantId, { status: 'active' });
+      this.platform.audit(tenantId, 'invitation.sent', `Registrada sin número; invitación a ${draft.adminEmail.trim()}`);
       this.invitationToken.set(token);
     }
     this.drafts.delete(tenantId);

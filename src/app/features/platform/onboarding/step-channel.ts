@@ -27,7 +27,7 @@ const NAME_STATUS: Record<DisplayNameStatus, string> = {
 
 /** Step 2 starts by choosing who connects the number (mockup web-21, screen 1). */
 const WHO_CONNECTS: OptionCard[] = [
-  { value: 'owner', label: 'El dueño, desde su panel', icon: 'phone', hint: 'Recomendado. Lo hace con su Facebook y sigue usando WhatsApp Business en su teléfono' },
+  { value: 'owner', label: 'El dueño, cuando quiera', icon: 'phone', hint: 'Recomendado. La empresa queda activa ya y conecta su número después, en Canales y equipo' },
   { value: 'us', label: 'Lo conectamos nosotros', icon: 'wrench', hint: 'Identificador de la cuenta, token y prueba de ida y vuelta' },
 ];
 

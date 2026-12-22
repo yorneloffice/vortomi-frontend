@@ -72,7 +72,14 @@ export const PLATFORM_ROUTES: Routes = [
         loadComponent: () => import('./subscriptions/payment-review.page').then((m) => m.PaymentReviewPage),
       },
       {
-        // Vortomi's plans (mockup web-34). "new" before :planId.
+        // The free plan of new companies (mockup web-57). "free" and "new" before :planId.
+        path: 'plans/free',
+        canDeactivate: [unsavedChangesGuard],
+        title: 'Plan gratuito · Consola',
+        loadComponent: () => import('./plans/free-plan-form.page').then((m) => m.FreePlanFormPage),
+      },
+      {
+        // Vortomi's plans (mockup web-34).
         path: 'plans/new',
         canDeactivate: [unsavedChangesGuard],
         title: 'Nuevo plan · Consola',

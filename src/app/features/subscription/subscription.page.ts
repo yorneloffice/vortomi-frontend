@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Icon } from '../../shared/ui/icon';
@@ -10,6 +10,7 @@ import { SubscriptionPaymentList } from './subscription-payments';
 import { SubscriptionPlans } from './subscription-plans';
 import { SubscriptionSummary } from './subscription-summary';
 import { SubscriptionExempt } from './subscription-exempt';
+import { SubscriptionFree } from './subscription-free';
 
 type Tab = 'summary' | 'plans' | 'payments';
 const TABS: Tab[] = ['summary', 'plans', 'payments'];
@@ -21,7 +22,7 @@ const TABS: Tab[] = ['summary', 'plans', 'payments'];
  */
 @Component({
   selector: 'app-subscription-page',
-  imports: [Icon, Skeleton, SubscriptionExempt, SubscriptionPaymentList, SubscriptionPlans, SubscriptionSummary],
+  imports: [Icon, Skeleton, SubscriptionExempt, SubscriptionFree, SubscriptionPaymentList, SubscriptionPlans, SubscriptionSummary],
   template: `
     <header class="page-top">
       <h1>Suscripción</h1>
@@ -46,6 +47,8 @@ const TABS: Tab[] = ['summary', 'plans', 'payments'];
             <app-subscription-exempt [endsOn]="e.endsOn" [subscription]="data.subscription()" (plans)="show('plans')" />
           } @else if (data.subscription(); as s) {
             <app-subscription-summary [subscription]="s" />
+          } @else if (freePlan(); as f) {
+            <app-subscription-free [plan]="f" [endsOn]="data.trialEndsOn()" [today]="data.today()" (plans)="show('plans')" />
           } @else {
             <div class="card none">
               <app-icon name="calendar" />
@@ -76,6 +79,8 @@ export class SubscriptionPage {
   private readonly route = inject(ActivatedRoute);
   private readonly toaster = inject(Toaster);
 
+  /** The free plan while it lasts: once over, the page asks to choose one. */
+  protected readonly freePlan = computed(() => (this.data.trialLeft() === 0 ? null : this.data.freePlan()));
   protected readonly tab = signal<Tab>(this.tabFromUrl());
 
   constructor() {

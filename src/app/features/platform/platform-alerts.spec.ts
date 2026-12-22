@@ -54,9 +54,9 @@ describe('the alerts of the preview (the server computes the real ones)', () => 
     expect(alertCopy(alerts[1]!).title).toBe('El acceso a su cuenta de Meta vence en 5 días');
   });
 
-  it('asks us to call an owner who has not connected their number after days; cancelled companies are left out', () => {
-    const [alert] = alertsOf([tenant({ status: 'awaiting_owner', createdAt: '2026-10-04T09:00:00-04:00' })], []);
-    expect(alertCopy(alert!).title).toBe('El dueño todavía no conecta su número');
+  it('asks us to call the owner of a company still without a number after days; cancelled companies are left out', () => {
+    const [alert] = alertsOf([tenant({ status: 'active', createdAt: '2026-10-04T09:00:00-04:00' })], []);
+    expect(alertCopy(alert!).title).toBe('No tiene un número de WhatsApp conectado');
     expect(alertsOf([tenant({ status: 'cancelled' })], [channel({ status: 'disconnected' })])).toEqual([]);
   });
 });

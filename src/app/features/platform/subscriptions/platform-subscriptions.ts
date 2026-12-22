@@ -3,7 +3,7 @@ import { ApiClient } from '../../../core/api/api-client';
 import { API_CONFIG } from '../../../core/api/api-config';
 import { Clock } from '../../../core/clock';
 import type { Id } from '../../../shared/api/models';
-import type { BillingState, ExemptionInput, ExemptionView, PaymentHistory, SubscriptionRow, SubscriptionSummary, SubscriptionView, SummaryPeriod } from '../../../shared/api/subscriptions';
+import type { BillingState, ExemptionInput, ExemptionView, PaymentHistory, SubscriptionRow, SubscriptionSummary, SubscriptionView, SummaryPeriod, TenantSubscription } from '../../../shared/api/subscriptions';
 import { previewHistory, previewSummary, previewTotals } from './platform-subscriptions.preview';
 import { Session } from '../../../core/session';
 import { previewSubscription } from '../../../shared/api/subscriptions.preview';
@@ -52,6 +52,7 @@ export class PlatformSubscriptions {
           owedCents: s?.owedCents ?? 0,
           state: exemption ? 'exempt' : (s?.state ?? 'none'),
           exemption: exemption ? { reason: exemption.reason, endsOn: exemption.endsOn } : null,
+          freePlan: s ? null : this.previewFree(tenant.id),
           paidTotalCents: 0,
           paymentsCount: 0,
           lastPaidOn: null,
@@ -94,10 +95,18 @@ export class PlatformSubscriptions {
     return caracasToday(this.clock.now());
   }
 
-  /** null: the company has no plan yet. */
-  async view(tenantId: Id): Promise<SubscriptionView | null> {
-    if (this.live) return (await this.api.get<{ subscription: SubscriptionView | null }>(`platform/tenants/${encodeURIComponent(tenantId)}/subscription`)).subscription;
-    return this.previewViews().get(tenantId) ?? null;
+  /** Its plan (null: none yet) and its free one. */
+  async view(tenantId: Id): Promise<TenantSubscription> {
+    if (this.live) return this.api.get<TenantSubscription>(`platform/tenants/${encodeURIComponent(tenantId)}/subscription`);
+    const free = this.previewFree(tenantId);
+    return { subscription: this.previewViews().get(tenantId) ?? null, freePlan: free && { ...free, benefits: ['Todo el panel de Vortomi'] } };
+  }
+
+  /** The preview's free plans: one waiting for its number, one with days left; the rest without. */
+  private previewFree(tenantId: Id): SubscriptionRow['freePlan'] {
+    const at = this.platform.rows().filter((r) => r.tenant.status !== 'draft').findIndex((r) => r.tenant.id === tenantId) - PREVIEW_STATES.length;
+    if (at !== 0 && at !== 1) return null;
+    return { name: 'Gratis', days: 7, endsOn: at === 0 ? null : addDays(this.today(), 4) };
   }
 
   /** The plan and its first charge (1 month, due today): the company has 3 days to pay. */

@@ -157,26 +157,39 @@ export function exemptionNotice(endsOn: Day | null, today: Day, s: Pick<Subscrip
     : { tone: 'soon', title, detail: 'Elige tu plan para seguir usando Vortomi sin interrupciones.', dismissable: true };
 }
 
-/** Days of trial left, today included (0 once it is over). */
+/** «Plan Gratis», without repeating the word for a name that has it. */
+export const planTitle = (name: string): string => (/^plan\b/i.test(name) ? name : `Plan ${name}`);
+
+/** Days of the free plan left, today included (0 once it is over). */
 export const trialDaysLeft = (trialEndsOn: Day, today: Day): number => Math.max(0, daysUntil(today, trialEndsOn) + 1);
 
-/** The menu's count while a company without a plan is in its trial: «5 d», «Hoy», then «!». */
+/** The menu's count while a company without a plan is in its free days: «5 d», «Hoy», then «!». */
 export function trialBadge(trialEndsOn: Day, today: Day): string {
   const left = trialDaysLeft(trialEndsOn, today);
   if (left === 0) return '!';
   return left === 1 ? 'Hoy' : `${left} d`;
 }
 
-/** The banner of a company without a plan (mockup web-38, frame 1). */
+/** The free plan in words (mockup web-57): not started, with days left, or with no end. */
+export function freePlanStatus(days: number | null, endsOn: Day | null, today: Day): { headline: string; detail: string } {
+  if (endsOn) {
+    const left = trialDaysLeft(endsOn, today);
+    return { headline: left === 1 ? 'Hoy es tu último día' : `Te quedan ${left} días`, detail: `Hasta el ${dayText(endsOn)}. Después eliges un plan para seguir.` };
+  }
+  if (days === null) return { headline: '0,00 $', detail: 'Sin fecha de fin y sin avisos de pago. Puedes pasar a un plan pago cuando quieras.' };
+  return { headline: '0,00 $', detail: days === 1 ? 'Tu día gratis empieza cuando conectes tu WhatsApp.' : `Tus ${days} días empiezan cuando conectes tu WhatsApp.` };
+}
+
+/** The banner of a company without a paid plan while its free days count (mockup web-38, frame 1). */
 export function trialNotice(trialEndsOn: Day, today: Day, enforced: boolean): Notice {
   const left = trialDaysLeft(trialEndsOn, today);
   if (left > 0) {
-    const days = left === 1 ? 'Hoy es tu último día de prueba.' : `Te quedan ${left} días de prueba (hasta el ${dayText(trialEndsOn)}).`;
+    const days = left === 1 ? 'Hoy es tu último día gratis.' : `Te quedan ${left} días gratis (hasta el ${dayText(trialEndsOn)}).`;
     return { tone: 'soon', title: 'Elige tu plan.', detail: days, dismissable: true };
   }
   return enforced
-    ? { tone: 'overdue', title: 'Tu prueba terminó.', detail: 'Elige tu plan para seguir usando Vortomi.', dismissable: false }
-    : { tone: 'overdue', title: `Tu prueba terminó el ${dayText(trialEndsOn)}.`, detail: 'Elige tu plan para seguir usando Vortomi.', dismissable: true };
+    ? { tone: 'overdue', title: 'Tus días gratis terminaron.', detail: 'Elige tu plan para seguir usando Vortomi.', dismissable: false }
+    : { tone: 'overdue', title: `Tus días gratis terminaron el ${dayText(trialEndsOn)}.`, detail: 'Elige tu plan para seguir usando Vortomi.', dismissable: true };
 }
 
 export interface PeriodPrice {

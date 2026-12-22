@@ -10,6 +10,7 @@ import { Switch } from '../../../shared/ui/switch';
 import { Toaster } from '../../../shared/ui/toaster';
 import type { Plan } from './plan.models';
 import { companiesText } from './plan.rules';
+import { FreePlanCard } from './free-plan-card';
 import { PlanCard } from './plan-card';
 import { PlatformPlans } from './platform-plans';
 
@@ -17,16 +18,16 @@ import { PlatformPlans } from './platform-plans';
 const HIGHLIGHT_MS = 2500;
 
 /**
- * Suscripciones → Planes (mockup web-34, step 1): a card per plan with its switch (suspend), how
+ * Suscripciones → Planes (mockup web-34, step 1): the free plan (web-57), then a card per plan with its switch (suspend), how
  * many companies are on it, «Editar» and ⋯ → «Eliminar» (only when no company has it).
  */
 @Component({
   selector: 'app-plan-list',
-  imports: [Icon, Pill, PlanCard, RouterLink, RowMenu, Skeleton, Switch],
+  imports: [FreePlanCard, Icon, Pill, PlanCard, RouterLink, RowMenu, Skeleton, Switch],
   template: `
     <p class="form-alert info note">
       <app-icon name="info" />
-      <span>Las empresas todavía <b>no ven</b> estos planes. El interruptor <b>suspende</b> un plan: se oculta y nadie nuevo lo elige; las empresas que ya lo tienen siguen igual.</span>
+      <span>Las empresas ven los planes activos en su <b>Suscripción</b>. El interruptor <b>suspende</b> un plan: se oculta y nadie nuevo lo elige; las empresas que ya lo tienen siguen igual.</span>
     </p>
     @if (failed()) {
       <div class="form-alert" role="alert">
@@ -37,6 +38,7 @@ const HIGHLIGHT_MS = 2500;
       <app-skeleton kind="cards" [rows]="3" />
     } @else {
       <div class="grid">
+        <app-free-plan-card />
         @for (plan of plans(); track plan.id) {
           <app-plan-card [name]="plan.name" [priceCents]="plan.priceCents" [description]="plan.description" [benefits]="plan.benefits"
             [suspended]="!plan.isActive" [class.saved]="highlighted() === plan.id">

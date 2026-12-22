@@ -1,7 +1,7 @@
 import type { ChannelAccount, Tenant } from '../../shared/api/models';
 import type { TenantRow } from './platform.data';
 import type { TenantListInsight } from './tenant-insights.remote';
-import { isQuiet, matchesSearch, numbersSummary, percentChange, sortRows, tabOf, timeAgo } from './tenant-list.rules';
+import { isQuiet, matchesSearch, numbersSummary, percentChange, sortRows, tabsOf, timeAgo } from './tenant-list.rules';
 
 const NOW = new Date('2026-11-18T15:00:00Z');
 const tenant = (over: Partial<Tenant> = {}) =>
@@ -11,7 +11,13 @@ const row = (t: Partial<Tenant> = {}, channels: ChannelAccount[] = [channel()]) 
 
 describe('the list of companies', () => {
   it('sign-ups in progress share the «En alta» tab', () => {
-    expect([tabOf('draft'), tabOf('awaiting_channel'), tabOf('awaiting_owner'), tabOf('cancelled')]).toEqual(['onboarding', 'onboarding', 'awaiting_owner', 'cancelled']);
+    expect((['draft', 'awaiting_channel', 'cancelled'] as const).map((status) => tabsOf(row({ status })))).toEqual([['all', 'onboarding'], ['all', 'onboarding'], ['all', 'cancelled']]);
+  });
+
+  it('a live company without a number is active, and also in «Sin número»; a number taken out does not count', () => {
+    expect(tabsOf(row())).toEqual(['all', 'active']);
+    expect(tabsOf(row({}, []))).toEqual(['all', 'active', 'no_number']);
+    expect(tabsOf(row({}, [channel({ status: 'disconnected', statusReason: 'removed' })]))).toEqual(['all', 'active', 'no_number']);
   });
 
   it('searches by name without accents, RIF, legal name or the digits of a number', () => {
@@ -46,8 +52,8 @@ describe('the list of companies', () => {
     expect(timeAgo('2026-11-18T14:56:00Z', NOW)).toBe('hace 4 min');
     expect(timeAgo('2026-11-18T13:00:00Z', NOW)).toBe('hace 2 h');
     expect(timeAgo('2026-11-13T15:00:00Z', NOW)).toBe('hace 5 días');
-    expect(isQuiet(tenant(), '2026-11-13T15:00:00Z', NOW)).toBe(true);
-    expect(isQuiet(tenant({ status: 'awaiting_owner' }), null, NOW)).toBe(false);
+    expect(isQuiet(row(), '2026-11-13T15:00:00Z', NOW)).toBe(true);
+    expect(isQuiet(row({}, []), null, NOW)).toBe(false);
   });
 
   it('compares with before, only when there was a before', () => {

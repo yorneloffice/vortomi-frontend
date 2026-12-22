@@ -66,4 +66,20 @@ describe('MetaSignup.run', () => {
     fb.answer(null);
     expect(await running).toEqual({ kind: 'error', message: 'Meta respondió: Número no elegible' });
   });
+
+  it('a WhatsApp Business app number may finish with its account only: the server finds the number', async () => {
+    const fb = fakeSdk();
+    const running = new MetaSignup().run(fb.sdk, CONFIG);
+    post({ type: 'WA_EMBEDDED_SIGNUP', event: 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING', data: { waba_id: '300000000000011' } });
+    fb.answer('AQD-code');
+    expect(await running).toEqual({ kind: 'done', code: 'AQD-code', wabaId: '300000000000011', phoneNumberId: null });
+  });
+
+  it('closed on the last screen without its button, says what is missing instead of nothing', async () => {
+    const fb = fakeSdk();
+    const running = new MetaSignup().run(fb.sdk, CONFIG);
+    finish();
+    fb.answer(null);
+    expect(await running).toMatchObject({ kind: 'error', message: expect.stringContaining('Finalizar') });
+  });
 });

@@ -58,7 +58,7 @@
                 <td>
                   <div class="company">
                     <app-avatar class="logo" [name]="row.tenantName" [seed]="row.tenantId" />
-                    <div><p>{{ row.tenantName }}</p><span>{{ row.planName ?? '—' }}</span></div>
+                    <div><p>{{ row.tenantName }}</p><span>{{ row.planName ?? row.freePlan?.name ?? '—' }}</span></div>
                   </div>
                 </td>
                 <td class="muted">{{ row.billingDay ? 'Los ' + row.billingDay : '—' }}</td>
@@ -72,7 +72,7 @@
                 <td class="num">{{ money(row.paidTotalCents) }}@if (row.paymentsCount) { <small class="sub">{{ row.paymentsCount }} {{ row.paymentsCount === 1 ? 'pago' : 'pagos' }}</small> }</td>
                 <td>@if (row.lastPaidOn) { {{ date(row.lastPaidOn) }}<small class="sub">{{ money(row.lastPaidCents ?? 0) }}</small> } @else { <span class="muted">—</span> }</td>
                 <td><app-pill [tone]="s.tone" [dot]="true">{{ s.text }}</app-pill>
-                  @if (row.exemption; as e) { <small class="sub">{{ exemptionLine(e) }}</small> }</td>
+                  @if (row.exemption; as e) { <small class="sub">{{ exemptionLine(e) }}</small> } @else if (row.freePlan; as f) { <small class="sub">{{ freePlanLine(f) }}</small> }</td>
               </tr>
             } @empty {
               <tr><td colspan="7" class="empty-state">Ninguna empresa con este filtro.</td></tr>

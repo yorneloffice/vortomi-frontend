@@ -47,7 +47,7 @@ import { addDays, inBolivares, priceFor } from './subscription.rules';
           <div class="form-alert" role="alert"><app-icon name="alert" />{{ message }}</div>
         }
         <p class="note"><app-icon name="info" />
-          <span>@if (trialLeft(); as left) { Estás usando una versión de prueba de 7 días ({{ left === 1 ? 'hoy es el último día' : 'te quedan ' + left + ' días' }}); p} @else { P}aga el plan antes
+          <span>@if (trialLeft(); as left) { Estás usando tu plan gratuito ({{ left === 1 ? 'hoy es el último día' : 'te quedan ' + left + ' días' }}); p} @else { P}aga el plan antes
             del <b>{{ lastDay() }} a las 11:59 p. m.</b> para continuar disfrutando de nuestros servicios. El día en que realices el pago será el día de
             cobro de cada mes@if (nextIfToday(); as next) {: si pagas hoy, el próximo cobro será el <b>{{ next }}</b>}.</span></p>
 
@@ -104,11 +104,11 @@ export class ChoosePlanDialog {
   });
   /** «26 de noviembre»: the last day to pay without being suspended (the day the plan is due, plus the grace). */
   protected readonly lastDay = computed(() => longDay(addDays(this.firstDue(), 2)));
-  /** Days of its 7-day trial left, today included; 0 or null once over or without one (mockup web-38). */
+  /** Days of its free plan left, today included; 0 once over, or with none counting. */
   protected readonly trialLeft = computed(() => (this.data.exemption() ? 0 : (this.data.trialLeft() ?? 0)));
   /**
    * The next charge if it pays today: the day of the payment becomes its billing day, the months
-   * chosen later (trial days left do not count). None while exempt: it pays after the exemption.
+   * chosen later (free days left do not count). None while exempt: it pays after the exemption.
    */
   protected readonly nextIfToday = computed(() => {
     if (this.data.exemption()) return null;

@@ -21,7 +21,7 @@ import { dayText } from './subscription.rules';
         @if (data.subscription(); as s) {
           <p>Tu plan venció el {{ date(s.nextDueOn) }} y no recibimos el pago. Debes {{ money(s.owedCents) }}.</p>
         } @else if (data.trialEndsOn(); as endsOn) {
-          <p>Tu prueba terminó el {{ date(endsOn) }} y todavía no elegiste un plan.</p>
+          <p>Tus días gratis terminaron el {{ date(endsOn) }} y todavía no elegiste un plan.</p>
         } @else {
           <p>La cuenta de tu empresa está suspendida por falta de pago.</p>
         }

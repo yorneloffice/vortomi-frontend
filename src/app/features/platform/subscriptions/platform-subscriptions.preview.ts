@@ -1,5 +1,5 @@
 import type { Day, IncomeBucket, PaymentHistory, RecentPayment, SubscriptionRow, SubscriptionSummary, SummaryPeriod } from '../../../shared/api/subscriptions';
-import { addDays } from './billing.rules';
+import { addDays, rowState } from './billing.rules';
 
 /*
  * PREVIEW ONLY ('mock' mode, never deployed): approved payments to Vortomi, so Suscripciones →
@@ -100,8 +100,8 @@ export function previewSummary(today: Day, period: SummaryPeriod, rows: Subscrip
       awaitingFirst: count(['awaiting_first_payment']),
       overdue: overdue.length,
       exempt: count(['exempt']),
-      trial: Math.min(2, count(['none'])),
-      noPlan: Math.max(0, count(['none']) - 2),
+      trial: rows.filter((r) => rowState(r) === 'free').length,
+      noPlan: rows.filter((r) => rowState(r) === 'none').length,
     },
     walletCents: 500,
     review: { count: 2, cents: 27515 },

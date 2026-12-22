@@ -66,7 +66,7 @@ export class TeamRemote {
   }
 
   /** Hands the server what Meta's window gave: it exchanges the code and connects the number. */
-  connectSignup(tenantId: Id, body: { code: string; wabaId: string; phoneNumberId: string }): Promise<ApiSignupResult> {
+  connectSignup(tenantId: Id, body: { code: string; wabaId: string; phoneNumberId?: string }): Promise<ApiSignupResult> {
     return this.api.post<ApiSignupResult>(this.api.company(tenantId, 'channels/signup'), body);
   }
 }
