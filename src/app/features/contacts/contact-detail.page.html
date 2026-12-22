@@ -3,12 +3,12 @@
   @if (contact(); as c) {
     <app-avatar size="md" [name]="c.name" [seed]="c.id" />
     <div><h1>{{ c.name }}</h1><span class="sub">{{ c.phone }}</span></div>
+    @if (starting()) {
+      <app-start-conversation-dialog [contact]="c" (closed)="starting.set(false)" />
+    }
   } @else if (isNew()) {
     <h1>Nuevo contacto</h1>
-    @if (starting() && contact(); as c) {
-    <app-start-conversation-dialog [contact]="c" (closed)="starting.set(false)" />
-  }
-} @else if (loading()) {
+  } @else if (loading()) {
     <span class="sk" style="width: 220px; height: 22px"></span>
   } @else {
     <h1>Contacto no encontrado</h1>
