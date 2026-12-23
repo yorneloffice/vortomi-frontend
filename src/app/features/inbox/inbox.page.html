@@ -14,12 +14,17 @@
 }
 
 @if (data.ready()) {
-  <div class="columns">
+  <div class="columns" [class.with-card]="card.open() && selected()">
     <app-conversation-list class="list" [items]="list()" [counts]="counts()" [selectedId]="conversationId()" [(filters)]="filters" />
 
     @if (selected(); as item) {
       <app-chat-panel class="chat" [item]="item" />
-      <app-contact-panel class="contact" [contact]="item.contact" />
+      @if (card.open()) {
+        @if (card.covers()) {
+          <button type="button" class="veil" tabindex="-1" aria-label="Cerrar la ficha" (click)="card.hide()"></button>
+        }
+        <app-contact-panel class="contact" [contact]="item.contact" (closed)="card.hide()" />
+      }
     } @else {
       <div class="placeholder">
         @if (conversationId()) {
@@ -32,9 +37,11 @@
     }
   </div>
 } @else {
-  <div class="columns loading">
+  <div class="columns loading" [class.with-card]="card.open()">
     <div class="list"><app-skeleton kind="list" [rows]="8" /></div>
     <div class="chat"><app-skeleton kind="chat" [rows]="5" /></div>
-    <div class="contact"><app-skeleton kind="form" [rows]="3" /></div>
+    @if (card.open()) {
+      <div class="contact"><app-skeleton kind="form" [rows]="3" /></div>
+    }
   </div>
 }

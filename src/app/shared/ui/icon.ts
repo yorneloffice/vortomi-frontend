@@ -55,6 +55,7 @@ const PATHS = {
     '<path d="M12 3v18M16 7c-1-1.3-2.4-2-4-2-2.2 0-4 1.3-4 3s1.8 2.7 4 3 4 1.3 4 3-1.8 3-4 3c-1.8 0-3.3-.8-4.2-2"/>',
   mail: '<path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  sidebar: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   image: '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-5-5-8 8"/>',
   hammer: '<path d="M14 6l4 4M4 20l9-9M12 4l6 6-3 3-6-6z"/>',

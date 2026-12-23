@@ -84,3 +84,21 @@
     }
   }
 }
+
+:host(.compact) {
+  margin: 0 0 6px;
+
+  .chip {
+    width: auto;
+    padding: 4px;
+    border-color: transparent;
+    background: none;
+  }
+
+  .menu {
+    top: 0;
+    right: auto;
+    left: calc(100% + 30px);
+    width: 230px;
+  }
+}

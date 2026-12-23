@@ -5,6 +5,7 @@ import { Skeleton } from '../../shared/ui/skeleton';
 import { ChatPanel } from './components/chat-panel';
 import { ContactPanel } from './components/contact-panel';
 import { ConversationList } from './components/conversation-list';
+import { ContactCard } from './contact-card';
 import { InboxData } from './inbox.data';
 import { applyFilters, countByView } from './inbox.filters';
 import { InboxViewState } from './inbox.state';
@@ -21,6 +22,7 @@ import { StartConversationDialog } from './start-conversation.dialog';
 export class InboxPage {
   protected readonly data = inject(InboxData);
   private readonly session = inject(Session);
+  protected readonly card = inject(ContactCard);
 
   /** From the route: /inbox/:conversationId */
   readonly conversationId = input<string>();
@@ -35,6 +37,10 @@ export class InboxPage {
   protected readonly selected = computed(() => this.data.findItem(this.conversationId()));
 
   constructor() {
+    effect(() => {
+      this.conversationId();
+      untracked(() => this.card.uncover());
+    });
     // Opening a conversation loads it (server mode) and marks it as read, once the inbox is loaded.
     effect(() => {
       const id = this.conversationId();

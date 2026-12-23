@@ -1,16 +1,23 @@
 <header class="head">
   <a class="back" routerLink="/inbox" aria-label="Volver a la lista"><app-icon name="back" /></a>
-  <app-avatar [name]="contact().name" [seed]="contact().id" size="md" />
-  <div class="who">
-    <b>{{ contact().name }}</b>
-    @if (channel(); as ch) {
-      @if (conversation().serviceWindowExpiresAt) {
-        <span>Escribió a la línea de <strong [style.color]="ch.color">{{ ch.label }}</strong></span>
-      } @else {
-        <span>Esperando respuesta · le escribimos desde <strong [style.color]="ch.color">{{ ch.label }}</strong></span>
+  <button type="button" class="person" [attr.aria-label]="'Ver la ficha de ' + contact().name" (click)="card.show()">
+    <app-avatar [name]="contact().name" [seed]="contact().id" size="md" />
+    <span class="who">
+      <b>{{ contact().name }}</b>
+      @if (channel(); as ch) {
+        @if (conversation().serviceWindowExpiresAt) {
+          <span>Escribió a la línea de <strong [style.color]="ch.color">{{ ch.label }}</strong></span>
+        } @else {
+          <span>Esperando respuesta · le escribimos desde <strong [style.color]="ch.color">{{ ch.label }}</strong></span>
+        }
       }
-    }
-  </div>
+    </span>
+  </button>
+  @if (!card.open() && stage(); as s) {
+    <button type="button" class="stage" [attr.aria-label]="'Etapa: ' + s.name + '. Ver la ficha'" (click)="card.show()">
+      <i [style.background]="s.color"></i><span>{{ s.name }}</span>
+    </button>
+  }
   <div class="actions">
     @if (isAdmin() && (conversation().handoffReason || pause())) {
       <button type="button" class="btn" (click)="resumeAgent()"><app-icon name="sparkles" /><span>Devolver al agente</span></button>
@@ -20,6 +27,9 @@
         [searchable]="attendants().length > 6" [options]="attendants()" [values]="conversation().assigneeIds" (changed)="onAssign($event)" />
     } @else if (conversation().assigneeIds.length > 1) {
       <span class="assigned">La atiendes con {{ partners() }}</span>
+    }
+    @if (!card.open()) {
+      <button type="button" class="btn" (click)="card.show()"><app-icon name="sidebar" /><span>Ver ficha</span></button>
     }
     @if (conversation().status === 'open') {
       <button type="button" class="btn btn--success" [disabled]="resolving()" [attr.aria-busy]="resolving()" (click)="toggleResolved()">

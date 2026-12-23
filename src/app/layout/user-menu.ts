@@ -9,7 +9,7 @@ import { Icon } from '../shared/ui/icon';
 @Component({
   selector: 'app-user-menu',
   imports: [RouterLink, Avatar, Icon],
-  host: { '(document:click)': 'closeOnOutsideClick($event)' },
+  host: { '[class.compact]': 'compact()', '(document:click)': 'closeOnOutsideClick($event)' },
   template: `
     @if (session.user(); as user) {
       @if (open()) {
@@ -24,13 +24,16 @@ import { Icon } from '../shared/ui/icon';
           <li><button type="button" role="menuitem" (click)="signOut()"><app-icon name="back" />Cerrar sesión</button></li>
         </ul>
       }
-      <button type="button" class="who" (click)="open.set(!open())" [attr.aria-expanded]="open()" aria-haspopup="menu">
+      <button type="button" class="who" (click)="open.set(!open())" [attr.aria-expanded]="open()" aria-haspopup="menu"
+        [attr.aria-label]="compact() ? user.name : null" [title]="compact() ? user.name : ''">
         <app-avatar [name]="user.name" [seed]="user.id" />
-        <span class="text">
-          <b>{{ user.name }}</b>
-          <small>{{ roleLabel() }}</small>
-        </span>
-        <app-icon name="down" class="chev" />
+        @if (!compact()) {
+          <span class="text">
+            <b>{{ user.name }}</b>
+            <small>{{ roleLabel() }}</small>
+          </span>
+          <app-icon name="down" class="chev" />
+        }
       </button>
     }
   `,
@@ -50,6 +53,9 @@ import { Icon } from '../shared/ui/icon';
       background: none; border-radius: var(--radius-sm); font-size: 13.5px; color: var(--color-text); cursor: pointer;
       --icon-size: 16px; }
     .menu a:hover, .menu button:hover { background: var(--color-surface-hover); }
+    :host(.compact) { margin-top: 6px; padding-top: 0; border-top: 0; }
+    :host(.compact) .who { padding: 4px; }
+    :host(.compact) .menu { bottom: 0; left: calc(100% + 14px); right: auto; width: 230px; }
   `,
 })
 export class UserMenu {
@@ -60,6 +66,9 @@ export class UserMenu {
 
   /** Which frame the menu lives in: the company panel or the platform console. */
   readonly area = input<'tenant' | 'platform'>('tenant');
+
+  /** Folded side menu: only the picture, with the menu beside it. */
+  readonly compact = input(false);
 
   protected readonly open = signal(false);
   protected readonly canSwitch = computed(

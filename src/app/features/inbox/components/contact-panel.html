@@ -1,3 +1,5 @@
+<button type="button" class="btn btn--icon btn--sm close" aria-label="Cerrar la ficha" (click)="closed.emit()"><app-icon name="x" /></button>
+
 <div class="who">
   <app-avatar [name]="contact().name" [seed]="contact().id" size="lg" />
   <b>{{ contact().name }}</b>

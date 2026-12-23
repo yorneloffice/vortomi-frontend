@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -14,12 +14,20 @@ import { SubscriptionLock } from '../features/subscription/subscription-lock';
 import { Icon } from '../shared/ui/icon';
 import { type NavBadge, type NavItem, TENANT_NAV, WARNING_BADGES } from './nav';
 import { NoticeBar } from './notice-bar';
+import { SideMenu } from './side-menu';
 import { TenantSwitcher } from './tenant-switcher';
 import { UsageMeter } from './usage-meter';
 import { UserMenu } from './user-menu';
 import { ThemeToggle } from '../shared/ui/theme-toggle';
 import { BRAND } from '../core/brand';
 import { BrandMark } from '../shared/ui/brand-mark';
+
+/** An entry's name beside its icon, in screen pixels. */
+interface Hint {
+  text: string;
+  top: number;
+  left: number;
+}
 
 /** Frame of the company panel (app.<domain>): sidebar on desktop, bottom bar on phones. */
 @Component({
@@ -39,6 +47,12 @@ export class AppLayout {
   private readonly subscription = inject(SubscriptionData);
   private readonly router = inject(Router);
   private readonly lock = inject(CompanyLock);
+  private readonly sideMenu = inject(SideMenu);
+
+  /** Folded to its icons (mockup web-61); phones have the bottom bar instead. */
+  protected readonly collapsed = this.sideMenu.collapsed;
+  protected readonly foldLabel = computed(() => (this.collapsed() ? 'Abrir el menú' : 'Recoger el menú'));
+  protected readonly hint = signal<Hint | null>(null);
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -79,6 +93,18 @@ export class AppLayout {
     outOfStock: this.inventory.items().filter((i) => i.status === 'out').length,
     subscription: this.subscription.badge(),
   }));
+
+  protected toggleMenu(): void {
+    this.hint.set(null);
+    this.sideMenu.toggle();
+  }
+
+  /** Only folded: open, the name is already written. Placed on the screen, so the scrolling menu never cuts it. */
+  protected showHint(event: Event, text: string): void {
+    if (!this.collapsed()) return;
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    this.hint.set({ text, top: box.top + box.height / 2, left: box.right + 12 });
+  }
 
   protected isOpenWhileLocked(path: string): boolean {
     return path === '/subscription' || path.startsWith('/subscription?') || path.startsWith('/subscription/');

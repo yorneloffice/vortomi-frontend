@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { Session } from '../../../core/session';
 import { Workspace } from '../../../core/workspace';
 import type { Contact, Tag } from '../../../shared/api/models';
@@ -23,6 +23,7 @@ export class ContactPanel {
   protected readonly workspace = inject(Workspace);
 
   readonly contact = input.required<Contact>();
+  readonly closed = output<void>();
 
   /** A stage or tag change on its way to the server: the controls wait for it. */
   protected readonly saving = signal(false);

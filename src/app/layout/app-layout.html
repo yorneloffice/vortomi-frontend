@@ -1,22 +1,29 @@
-<aside class="side">
+<aside class="side" [class.mini]="collapsed()">
+  <button type="button" class="fold" [attr.aria-label]="foldLabel()" [attr.aria-expanded]="!collapsed()" (click)="toggleMenu()">
+    <app-icon name="back" />
+  </button>
+
   <div class="brand">
     <app-brand-mark class="logo" />
-    <div class="brand-text">
-      <p>{{ brand.name }}</p>
-      <span>{{ brand.tagline }}</span>
-    </div>
-    <app-theme-toggle align="right" />
+    @if (!collapsed()) {
+      <div class="brand-text">
+        <p>{{ brand.name }}</p>
+        <span>{{ brand.tagline }}</span>
+      </div>
+      <app-theme-toggle align="right" />
+    }
   </div>
 
-  <app-tenant-switcher />
+  <app-tenant-switcher [compact]="collapsed()" />
 
   <nav class="nav" aria-label="Menú principal">
     @for (group of groups(); track group.title) {
       <h6>{{ group.title }}</h6>
       @for (item of group.items; track item.path) {
         @let shut = locked() && !isOpenWhileLocked(item.path);
-        <a [routerLink]="item.path" routerLinkActive="on" [class.shut]="shut">
-          <app-icon [name]="shut ? 'lock' : item.icon" />{{ item.label }}
+        <a [routerLink]="item.path" routerLinkActive="on" [class.shut]="shut" (mouseenter)="showHint($event, item.label)" (focus)="showHint($event, item.label)"
+          (mouseleave)="hint.set(null)" (blur)="hint.set(null)" (click)="hint.set(null)">
+          <app-icon [name]="shut ? 'lock' : item.icon" /><span class="label">{{ item.label }}</span>
           @if (!shut && badge(item.badge); as count) {
             <span class="count" [class.warn]="warns(item.badge)">{{ count }}</span>
           }
@@ -25,10 +32,18 @@
     }
   </nav>
 
-  <app-usage-meter class="meter" />
+  @if (collapsed()) {
+    <app-theme-toggle class="theme" direction="up" />
+  } @else {
+    <app-usage-meter class="meter" />
+  }
 
-  <app-user-menu area="tenant" />
+  <app-user-menu area="tenant" [compact]="collapsed()" />
 </aside>
+
+@if (hint(); as h) {
+  <span class="hint" aria-hidden="true" [style.top.px]="h.top" [style.left.px]="h.left">{{ h.text }}</span>
+}
 
 <main class="main">
   <app-notice-bar />

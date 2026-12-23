@@ -13,6 +13,7 @@ import { Skeleton } from '../../../shared/ui/skeleton';
 import { HANDOFF_LABEL } from '../../agent/agent.models';
 import { ConversationOrders } from '../../orders/conversation-orders';
 import type { MenuOption } from '../../../shared/ui/select-menu';
+import { ContactCard } from '../contact-card';
 import { InboxData, type TimelineEntry } from '../inbox.data';
 import type { InboxItem } from '../inbox.filters';
 import { formatRemaining, getServiceWindow } from '../service-window';
@@ -46,6 +47,7 @@ export class ChatPanel {
   protected readonly workspace = inject(Workspace);
   private readonly rates = inject(ExchangeRates);
   private readonly confirm = inject(Confirm);
+  protected readonly card = inject(ContactCard);
 
   readonly item = input.required<InboxItem>();
 
@@ -53,6 +55,11 @@ export class ChatPanel {
 
   protected readonly conversation = computed(() => this.item().conversation);
   protected readonly contact = computed(() => this.item().contact);
+  /** Beside the name while the card is closed; companies that do not sell have no stages. */
+  protected readonly stage = computed(() => {
+    const id = this.contact().stageId;
+    return id && this.workspace.sells() ? this.workspace.stageById().get(id) : undefined;
+  });
   protected readonly channel = computed(() => this.workspace.channelById().get(this.conversation().channelAccountId));
   /** Only admins hand conversations out (the server enforces it too); an agent only sees theirs. */
   protected readonly isAdmin = this.session.isTenantAdmin;
