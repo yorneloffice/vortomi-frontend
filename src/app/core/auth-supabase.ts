@@ -12,12 +12,13 @@ import { readStored, writeStored } from './storage';
 const ACTIVE_TENANT_KEY = 'vortomi.activeTenant';
 
 /**
- * Our server did not answer, or failed on its side (no network, down, restarting): not the
- * person's fault, so their Supabase session is kept for when it is back.
+ * Our server did not give a real answer (no network, down, restarting, or something else
+ * replying in its place, like a web page instead of data): not the person's fault, so their
+ * Supabase session is kept for when it is back. Only 401 and 403 are the server's own "no".
  */
-function isUnreachable(error: unknown): boolean {
+export function isUnreachable(error: unknown): boolean {
   const { status } = toApiFailure(error);
-  return status === 0 || status >= 500;
+  return status !== 401 && status !== 403;
 }
 
 /**

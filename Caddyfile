@@ -1,4 +1,4 @@
-# Railway (Railpack) serves the built panel with Caddy and reads this file instead of its default.
+# Serves the built panel on Railway (see Dockerfile, which puts the build in /srv).
 # The server's routes go to vortomi-backend, so the browser sees a single origin (the panel calls
 # /api on its own address).
 # BACKEND_URL: the backend's address. Either its private one, when both live in the same Railway
@@ -33,6 +33,9 @@
 	# The API (with the inbox's live stream) and Meta's webhook belong to the backend.
 	@backend path /api/* /webhooks/*
 	handle @backend {
+		# Company data: no shared cache (Railway's edge) or browser may keep an answer, unless the
+		# backend says otherwise for that file.
+		header ?Cache-Control "private, no-store"
 		reverse_proxy {$BACKEND_URL} {
 			# The backend's own host name, not the panel's: Railway's edge routes a public address
 			# by it (harmless on the private network).
@@ -44,7 +47,7 @@
 
 	# Everything else is the panel; unknown paths fall back to index.html (Angular's router).
 	handle {
-		root * {{.DIST_DIR}}
+		root * /srv
 		encode zstd gzip
 		# In this order, as written.
 		route {
