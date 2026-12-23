@@ -31,8 +31,7 @@
 </aside>
 
 <main class="main">
-  <app-channel-banner />
-  <app-subscription-banner />
+  <app-notice-bar />
   @if (lockedHere()) {
     <app-subscription-lock [admin]="admin()" />
   } @else {

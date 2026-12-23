@@ -14,6 +14,7 @@ export const SCHEDULE_OPTIONS: (OptionCard & { value: AgentSchedule })[] = [
 
 /** How long the agent waits after someone of the company writes in a conversation (1 hour at most). */
 export const PAUSE_OPTIONS: OptionCard[] = [
+  { value: '0', label: 'Nunca', icon: 'sparkles', hint: 'Sigue respondiendo aunque tú escribas' },
   { value: '5', label: '5 minutos', icon: 'bolt', hint: 'Respondes rápido y sueltas la conversación' },
   { value: '10', label: '10 minutos', icon: 'clock', hint: 'Una consulta corta' },
   { value: '15', label: '15 minutos', icon: 'clock', hint: 'Unas cuantas preguntas' },

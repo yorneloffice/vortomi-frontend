@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { Session } from '../../core/session';
 import { Workspace } from '../../core/workspace';
+import type { AgentGap } from '../agent/agent-gaps';
 import { AgentSettingsPage } from '../agent/agent-settings';
 import { CatalogSourceSettings } from '../catalog-source/catalog-source-settings';
 import { DeliverySettingsPage } from '../delivery/delivery-settings';
@@ -34,7 +36,7 @@ type Tab = 'company' | 'agent' | 'inventory' | 'delivery' | 'rate' | 'receipt' |
     <div class="page-body">
       @switch (tab()) {
         @case ('company') { <app-company-settings /> }
-        @case ('agent') { <app-agent-settings /> }
+        @case ('agent') { <app-agent-settings (configure)="configure($event)" /> }
         @case ('inventory') { @if (session.tenant(); as tenant) { <app-catalog-source-settings [tenantId]="tenant.id" (changed)="rates.reload()" /> } }
         @case ('delivery') { <app-delivery-settings /> }
         @case ('rate') { <app-exchange-rate-settings /> }
@@ -74,9 +76,16 @@ export class SettingsPage {
   protected readonly tabs = computed(() => this.allTabs.filter((t) => !t.salesOnly || this.workspace.sells()));
   protected readonly tab = signal<Tab>('company');
   private readonly unsaved = inject(UnsavedChanges);
+  private readonly router = inject(Router);
 
   /** Changing tab closes the current form: ask first if it has unsaved changes. */
   protected async select(tab: Tab): Promise<void> {
     if (tab !== this.tab() && (await this.unsaved.mayLeave())) this.tab.set(tab);
+  }
+
+  /** Where the agent reads each thing from: a tab of this page, or the payment methods' own page. */
+  protected configure(gap: AgentGap): void {
+    if (gap === 'payments') void this.router.navigateByUrl('/payment-methods');
+    else void this.select(gap === 'hours' ? 'company' : 'delivery');
   }
 }

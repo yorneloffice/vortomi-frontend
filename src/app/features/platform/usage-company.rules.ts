@@ -118,7 +118,8 @@ export function agentRows(usage: CompanyUsage): ListRow[] {
   if (before) rows.push({ title: capitalize(monthName(before.month)), detail: 'mes anterior', value: `${formatCount(before.replies)} respuestas` });
   if (settings) {
     const when = settings.schedule === 'after_hours' ? 'Fuera de horario' : 'Siempre';
-    rows.push({ title: 'Cuándo responde · espera si alguien escribe', detail: 'configurado por la empresa', value: `${when} · ${settings.humanPauseMinutes} min` });
+    const wait = settings.humanPauseMinutes === 0 ? 'nunca espera' : `${settings.humanPauseMinutes} min`;
+    rows.push({ title: 'Cuándo responde · espera si alguien escribe', detail: 'configurado por la empresa', value: `${when} · ${wait}` });
   }
   return rows;
 }

@@ -184,8 +184,8 @@ export function freePlanStatus(days: number | null, endsOn: Day | null, today: D
 export function trialNotice(trialEndsOn: Day, today: Day, enforced: boolean): Notice {
   const left = trialDaysLeft(trialEndsOn, today);
   if (left > 0) {
-    const days = left === 1 ? 'Hoy es tu último día gratis.' : `Te quedan ${left} días gratis (hasta el ${dayText(trialEndsOn)}).`;
-    return { tone: 'soon', title: 'Elige tu plan.', detail: days, dismissable: true };
+    const title = left === 1 ? 'Hoy es tu último día gratis.' : `Te quedan ${left} días gratis.`;
+    return { tone: 'soon', title, detail: `Hasta el ${dayText(trialEndsOn)}. Después eliges un plan para seguir.`, dismissable: true };
   }
   return enforced
     ? { tone: 'overdue', title: 'Tus días gratis terminaron.', detail: 'Elige tu plan para seguir usando Vortomi.', dismissable: false }

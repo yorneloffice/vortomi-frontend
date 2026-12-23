@@ -1,72 +1,107 @@
 // Notices the company panel shows about its own numbers (decision 13 Oct: never only in our console).
 import type { ChannelAccount } from '../shared/api/models';
-
-export interface ChannelNotice {
-  channelId: string;
-  title: string;
-  detail: string;
-}
+import type { NoticeAction, NoticeSeverity, PanelNotice } from './panel-notices';
 
 /** The connection with Meta ends this close: warned on every screen too (the number's card says it earlier). */
 const EXPIRY_NOTICE_DAYS = 7;
 const DAY_MS = 24 * 3_600_000;
 
+const TELL_ADMIN = 'Avísale a la administración de tu empresa.';
+const NOTHING_ARRIVES = 'No llegan mensajes y el agente no responde.';
+const RECONNECT: NoticeAction = { label: 'Reconectar', path: '/channels-and-team' };
+const SEE_NUMBER: NoticeAction = { label: 'Ver número', path: '/channels-and-team' };
+const SEE_TEMPLATES: NoticeAction = { label: 'Ver plantillas', path: '/templates' };
+
+/** What is wrong with one number: the line's sentence, the cause, and what an admin can do. */
+interface Problem {
+  severity: NoticeSeverity;
+  headline: string;
+  cause: string;
+  /** Said to admins after the cause, when the button is not enough. */
+  advice?: string;
+  action: NoticeAction;
+}
+
 /**
  * A disconnected number receives nothing, and a restricted one can barely send: both stop the
  * company's work, so the panel says so on every screen, with why (Meta's account_update) and who
- * can fix it. A connection about to expire is said the same way, before it stops.
+ * can fix it. A connection about to expire is said too, before it stops.
  */
-export function channelNotices(channels: readonly ChannelAccount[], isAdmin: boolean, now: Date = new Date()): ChannelNotice[] {
-  const reconnect = isAdmin
-    ? 'Reconéctalo en «Canales y equipo» con «Conectar con WhatsApp», o escríbenos y lo hacemos contigo.'
-    : 'Avísale a la administración de tu empresa.';
-  const askUs = isAdmin ? 'Escríbenos y lo revisamos contigo.' : 'Avísale a la administración de tu empresa.';
-  return channels.flatMap((channel): ChannelNotice[] => {
-    // Taken out by the company itself: nothing to warn about (its card says so).
-    if (channel.statusReason === 'removed') return [];
-    const name = `${channel.label} (${channel.displayNumber})`;
-    const notice = (title: string, detail: string): ChannelNotice[] => [{ channelId: channel.id, title, detail }];
-    const stopped = 'El agente ya no responde y lo que escriban tus clientes no llega a la bandeja.';
-
-    if (channel.status === 'disconnected') {
-      switch (channel.statusReason) {
-        case 'owner_disconnected':
-          return notice(`El número ${name} se desconectó de Vortomi desde el teléfono`, `${stopped} ${reconnect}`);
-        case 'number_changed':
-          return notice(`El número ${name} se registró de nuevo o cambió de teléfono`, `Eso lo desconectó de Vortomi. ${stopped} ${reconnect}`);
-        case 'inactive':
-          return notice(
-            `El número ${name} se desconectó por no abrir WhatsApp Business`,
-            `WhatsApp corta la conexión si la app del teléfono no se abre por varios días. ${stopped} ${reconnect}`,
-          );
-        case 'banned':
-          return notice(`Meta bloqueó el número ${name}`, `No puede enviar ni recibir mensajes. Revisa el aviso que Meta envió a la empresa. ${askUs}`);
-        case 'account_deleted':
-          return notice(`Se eliminó la cuenta de WhatsApp del número ${name}`, `${stopped} ${askUs}`);
-        default:
-          return notice(`El número ${name} no está recibiendo mensajes`, `Se perdió el acceso a su cuenta de WhatsApp. ${stopped} ${reconnect}`);
-      }
-    }
-
-    if (channel.status === 'restricted') {
-      return channel.statusReason === 'ban_scheduled'
-        ? notice(`Meta va a bloquear el número ${name}`, `Recibió muchas quejas o reportes. Revisa el aviso que Meta envió a la empresa cuanto antes. ${askUs}`)
-        : notice(
-            `Meta restringió el número ${name}`,
-            `Por quejas de clientes, por ahora no puede escribir primero. Puede responder a quien le escriba. ${isAdmin ? 'Revisa tus plantillas de marketing.' : 'Avísale a la administración de tu empresa.'}`,
-          );
-    }
-
-    if (channel.accessExpiresAt) {
-      const days = Math.ceil((new Date(channel.accessExpiresAt).getTime() - now.getTime()) / DAY_MS);
-      if (days <= 0) return notice(`La conexión del número ${name} con Meta venció`, `El agente no puede responder por este número. ${reconnect}`);
-      if (days <= EXPIRY_NOTICE_DAYS) {
-        return notice(
-          `La conexión del número ${name} con Meta vence en ${days} ${days === 1 ? 'día' : 'días'}`,
-          isAdmin ? 'Reconéctalo antes en «Canales y equipo» para que el agente siga respondiendo.' : 'Avísale a la administración de tu empresa.',
-        );
-      }
-    }
-    return [];
+export function channelNotices(channels: readonly ChannelAccount[], isAdmin: boolean, now: Date = new Date()): PanelNotice[] {
+  return channels.flatMap((channel): PanelNotice[] => {
+    const problem = problemOf(channel, now);
+    if (!problem) return [];
+    const { severity, headline, cause, advice, action } = problem;
+    return [
+      {
+        id: channel.id,
+        severity,
+        icon: 'phone',
+        headline,
+        title: `${channel.label} · ${channel.displayNumber}`,
+        detail: [cause, isAdmin ? advice : TELL_ADMIN].filter(Boolean).join(' '),
+        action: isAdmin ? action : null,
+        dismissable: false,
+      },
+    ];
   });
+}
+
+function problemOf(channel: ChannelAccount, now: Date): Problem | null {
+  // Taken out by the company itself: nothing to warn about (its card says so).
+  if (channel.statusReason === 'removed') return null;
+  if (channel.status === 'disconnected') return disconnected(channel);
+  if (channel.status === 'restricted') return restricted(channel);
+  return channel.accessExpiresAt ? expiry(channel.label, new Date(channel.accessExpiresAt), now) : null;
+}
+
+function disconnected({ label, statusReason }: ChannelAccount): Problem {
+  const stopped = (cause: string): Problem => ({ severity: 'stopped', headline: `${label} no recibe mensajes`, cause: `${cause} ${NOTHING_ARRIVES}`, action: RECONNECT });
+  switch (statusReason) {
+    case 'owner_disconnected':
+      return stopped('Se desconectó de Vortomi desde el teléfono.');
+    case 'number_changed':
+      return stopped('Se registró de nuevo o cambió de teléfono.');
+    case 'inactive':
+      return stopped('WhatsApp Business no se abrió en el teléfono por varios días.');
+    // Reconnecting does not fix these two.
+    case 'banned':
+      return {
+        severity: 'stopped',
+        headline: `Meta bloqueó ${label}`,
+        cause: 'Meta lo bloqueó: no puede enviar ni recibir mensajes.',
+        advice: 'Revisa el aviso que te envió Meta y escríbenos.',
+        action: SEE_NUMBER,
+      };
+    case 'account_deleted':
+      return { ...stopped('Se eliminó su cuenta de WhatsApp.'), advice: 'Escríbenos y lo revisamos contigo.', action: SEE_NUMBER };
+    default:
+      return stopped('Se perdió el acceso a su cuenta de WhatsApp.');
+  }
+}
+
+function restricted({ label, statusReason }: ChannelAccount): Problem {
+  return statusReason === 'ban_scheduled'
+    ? {
+        severity: 'danger',
+        headline: `Meta va a bloquear ${label}`,
+        cause: 'Recibió muchas quejas o reportes.',
+        advice: 'Revisa cuanto antes el aviso que te envió Meta y escríbenos.',
+        action: SEE_NUMBER,
+      }
+    : {
+        severity: 'danger',
+        headline: `Meta restringió ${label}`,
+        cause: 'Por quejas de clientes no puede escribir primero. Sí puede responder a quien le escriba.',
+        advice: 'Revisa tus plantillas de marketing.',
+        action: SEE_TEMPLATES,
+      };
+}
+
+function expiry(label: string, expiresAt: Date, now: Date): Problem | null {
+  const days = Math.ceil((expiresAt.getTime() - now.getTime()) / DAY_MS);
+  if (days <= 0) return { severity: 'stopped', headline: `${label} no puede responder`, cause: 'Venció su conexión con Meta. El agente no responde.', action: RECONNECT };
+  if (days > EXPIRY_NOTICE_DAYS) return null;
+  const left = `${days} ${days === 1 ? 'día' : 'días'}`;
+  return { severity: 'warning', headline: `La conexión de ${label} vence en ${left}`, cause: `Su conexión con Meta vence en ${left}. Después el agente no podrá responder.`, action: RECONNECT };
 }

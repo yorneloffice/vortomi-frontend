@@ -1,17 +1,19 @@
 @let a = answers();
 <div class="welcome">
-  <header class="top">
-    <app-brand-mark class="logo" />
-    <div>
-      <b>Bienvenido a {{ brand.name }}</b>
-      <span class="sub">{{ session.tenant()?.name }}</span>
+  <div class="head">
+    <header class="top">
+      <app-brand-mark class="logo" />
+      <div>
+        <b>Bienvenido a {{ brand.name }}</b>
+        <span class="sub">{{ session.tenant()?.name }}</span>
+      </div>
+      <span class="spacer"></span>
+      <span class="progress">{{ step() < 3 ? 'Paso ' + (position() + 1) + ' de ' + (steps().length - 1) : 'Listo para preparar' }}</span>
+      <app-theme-toggle align="right" />
+    </header>
+    <div class="bar" aria-hidden="true">
+      @for (s of steps(); track s; let i = $index) { <span [class.on]="i <= position()"></span> }
     </div>
-    <span class="spacer"></span>
-    <span class="progress">{{ step() < 3 ? 'Paso ' + (position() + 1) + ' de ' + (steps().length - 1) : 'Listo para preparar' }}</span>
-    <app-theme-toggle align="right" />
-  </header>
-  <div class="bar" aria-hidden="true">
-    @for (s of steps(); track s; let i = $index) { <span [class.on]="i <= position()"></span> }
   </div>
 
   <main class="card body">

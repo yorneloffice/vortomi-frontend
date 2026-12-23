@@ -9,12 +9,11 @@ import { InboxData } from '../features/inbox/inbox.data';
 import { InventoryData } from '../features/inventory/inventory.data';
 import { OrdersQueue } from '../features/orders/orders-queue';
 import { SetupData } from '../features/setup/setup.data';
-import { SubscriptionBanner } from '../features/subscription/subscription-banner';
 import { SubscriptionData } from '../features/subscription/subscription.data';
 import { SubscriptionLock } from '../features/subscription/subscription-lock';
 import { Icon } from '../shared/ui/icon';
 import { type NavBadge, type NavItem, TENANT_NAV, WARNING_BADGES } from './nav';
-import { ChannelBanner } from './channel-banner';
+import { NoticeBar } from './notice-bar';
 import { TenantSwitcher } from './tenant-switcher';
 import { UsageMeter } from './usage-meter';
 import { UserMenu } from './user-menu';
@@ -25,7 +24,7 @@ import { BrandMark } from '../shared/ui/brand-mark';
 /** Frame of the company panel (app.<domain>): sidebar on desktop, bottom bar on phones. */
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ChannelBanner, SubscriptionBanner, SubscriptionLock, TenantSwitcher, UsageMeter, UserMenu, ThemeToggle, BrandMark],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, NoticeBar, SubscriptionLock, TenantSwitcher, UsageMeter, UserMenu, ThemeToggle, BrandMark],
   templateUrl: './app-layout.html',
   styleUrl: './app-layout.scss',
 })

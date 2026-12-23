@@ -534,7 +534,7 @@ export interface AgentSettings {
   tone: AgentTone;
   schedule: AgentSchedule;
   businessInfo: string;
-  /** Minutes the agent waits after someone of the company writes in a conversation (5 to 60). */
+  /** Minutes the agent waits after someone of the company writes in a conversation (5 to 60); 0: it never waits. */
   humanPauseMinutes: number;
   /** False when the platform has no model: the agent cannot answer anywhere. */
   modelReady: boolean;

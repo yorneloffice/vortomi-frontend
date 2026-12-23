@@ -35,7 +35,7 @@
   flex-direction: column;
   background: var(--color-canvas);
 
-  // The routed page fills what the channel banner leaves free.
+  // The routed page fills what the notice line leaves free.
   > :last-child {
     flex: 1 1 0;
     min-height: 0;

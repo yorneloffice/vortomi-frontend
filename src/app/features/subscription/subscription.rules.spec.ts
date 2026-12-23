@@ -82,7 +82,7 @@ describe('the free days, while the company has no plan', () => {
   });
 
   it('asks to choose a plan, and once it is over a company locked out cannot close it', () => {
-    expect(trialNotice('2026-12-05', TODAY, true)).toMatchObject({ tone: 'soon', title: 'Elige tu plan.', detail: 'Te quedan 5 días gratis (hasta el 5 dic).', dismissable: true });
+    expect(trialNotice('2026-12-05', TODAY, true)).toMatchObject({ tone: 'soon', title: 'Te quedan 5 días gratis.', detail: 'Hasta el 5 dic. Después eliges un plan para seguir.', dismissable: true });
     expect(trialNotice('2026-11-30', TODAY, true)).toMatchObject({ tone: 'overdue', title: 'Tus días gratis terminaron.', dismissable: false });
     expect(trialNotice('2026-11-30', TODAY, false)).toMatchObject({ title: 'Tus días gratis terminaron el 30 nov.', dismissable: true });
   });
