@@ -25,7 +25,7 @@ const SAMPLE = { customerName: 'María', totalCents: 1000 };
     :host { display: flex; flex-direction: column; gap: 10px; }
     h2 { font-size: 15.5px; }
     .hint { font-size: 13px; color: var(--color-text-muted); margin: 0; }
-    .chat { background: var(--color-chat-bg); border-radius: 12px; padding: 14px; }
+    .chat { background: var(--chat-wallpaper); border-radius: 12px; padding: 14px; }
     .bubble { background: var(--color-bubble-out); border-radius: 10px 0 10px 10px; padding: 8px 10px 18px; font-size: 13.5px; line-height: 1.45; white-space: pre-wrap;
       word-break: break-word; position: relative; box-shadow: var(--shadow-sm); margin-left: 24px; color: var(--color-text); }
     .time { position: absolute; right: 8px; bottom: 4px; font-size: 11px; color: var(--color-bubble-meta); }

@@ -20,7 +20,7 @@ import { Component, input } from '@angular/core';
     .head { background: var(--color-surface); border-radius: 22px 22px 0 0; padding: 12px 14px; display: flex; align-items: center; gap: 8px; }
     .head .dot { width: 26px; height: 26px; border-radius: 50%; background: var(--color-primary); }
     .head b { font-size: 13px; } .head small { font-size: 11px; color: var(--color-text-muted); margin-left: auto; }
-    .chat { background: var(--color-chat-bg); border-radius: 0 0 22px 22px; min-height: 260px; padding: 14px 10px; }
+    .chat { background: var(--chat-wallpaper); border-radius: 0 0 22px 22px; min-height: 260px; padding: 14px 10px; }
     .bubble { background: var(--color-bubble-in); color: var(--color-text); border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.45; max-width: 92%;
       box-shadow: var(--shadow-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
     .bubble small { display: block; text-align: right; font-size: 10px; color: var(--color-bubble-meta); }

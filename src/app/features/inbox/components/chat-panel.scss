@@ -66,21 +66,31 @@
   }
 }
 
+// The background stays still while the messages scroll over it.
+.thread {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--chat-wallpaper);
+}
+
 .timeline {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  background: var(--color-chat-bg);
   padding: 14px 22px 18px;
+  // Messages fade out under the notice instead of being cut by it.
+  mask-image: linear-gradient(transparent, #000 14px);
   display: flex;
   flex-direction: column;
   gap: 9px;
 }
 
+// Above the messages, never over them.
 .window {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   align-self: center;
+  max-width: calc(100% - 24px);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -90,7 +100,7 @@
   font-weight: 600;
   border-radius: var(--radius-sm);
   padding: 5px 11px;
-  margin-bottom: 4px;
+  margin: 10px 0 4px;
   box-shadow: var(--shadow-sm);
   --icon-size: 15px;
 

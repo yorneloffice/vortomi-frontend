@@ -50,45 +50,47 @@
 
 <app-conversation-orders [conversationId]="conversation().id" [version]="conversation().lastMessageAt + (conversation().handoffReason ?? '')" />
 
-<div class="timeline" #scroller (scroll)="onScroll()">
+<div class="thread">
   @if (channel()?.statusReason !== 'removed') {
-  <div class="window" [class.closed]="!window().isOpen">
-    <app-icon name="clock" />
-    @if (window().isOpen) {
-      Ventana de 24 h abierta · quedan {{ remaining() }}
-    } @else {
-      Ventana de 24 h cerrada · solo se puede escribir con plantilla
+    <div class="window" [class.closed]="!window().isOpen">
+      <app-icon name="clock" />
+      @if (window().isOpen) {
+        Ventana de 24 h abierta · quedan {{ remaining() }}
+      } @else {
+        Ventana de 24 h cerrada · solo se puede escribir con plantilla
+      }
+    </div>
+  }
+
+  <div class="timeline" #scroller (scroll)="onScroll()">
+    @if (loadingTimeline()) {
+      <app-skeleton kind="chat" [rows]="5" />
     }
-  </div>
-  }
 
-  @if (loadingTimeline()) {
-    <app-skeleton kind="chat" [rows]="5" />
-  }
-
-  @for (group of groups(); track group.day) {
-    <div class="day"><span>{{ group.label }}</span></div>
-    @for (entry of group.entries; track entryId(entry)) {
-      @switch (entry.kind) {
-        @case ('note') {
-          <div class="note">
-            <b>
-              <app-icon name="note" />Nota interna · {{ firstName(entry.note.authorUserId) }}
-              @if (entry.note.mentionUserId && entry.note.mentionUserId !== entry.note.authorUserId) {
-                → {{ firstName(entry.note.mentionUserId) }}
-              }
-              · solo la ve el equipo
-            </b>
-            <p>{{ entry.note.body }}</p>
-            <small>{{ time(entry.note.createdAt) }}</small>
-          </div>
-        }
-        @case ('message') {
-          <app-message-bubble [message]="entry.message" [author]="authorOf(entry.message)" [timezone]="timezone()" [contactName]="contact().name" />
+    @for (group of groups(); track group.day) {
+      <div class="day"><span>{{ group.label }}</span></div>
+      @for (entry of group.entries; track entryId(entry)) {
+        @switch (entry.kind) {
+          @case ('note') {
+            <div class="note">
+              <b>
+                <app-icon name="note" />Nota interna · {{ firstName(entry.note.authorUserId) }}
+                @if (entry.note.mentionUserId && entry.note.mentionUserId !== entry.note.authorUserId) {
+                  → {{ firstName(entry.note.mentionUserId) }}
+                }
+                · solo la ve el equipo
+              </b>
+              <p>{{ entry.note.body }}</p>
+              <small>{{ time(entry.note.createdAt) }}</small>
+            </div>
+          }
+          @case ('message') {
+            <app-message-bubble [message]="entry.message" [author]="authorOf(entry.message)" [timezone]="timezone()" [contactName]="contact().name" />
+          }
         }
       }
     }
-  }
+  </div>
 </div>
 
 @if (channel()?.statusReason === 'removed') {

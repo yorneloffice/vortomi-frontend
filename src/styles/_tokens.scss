@@ -101,6 +101,8 @@
 
   // Chat
   --color-chat-bg: #efeae2;
+  // The chat's color with Vortomi's own drawings over it (mockup web-60).
+  --chat-wallpaper: #efeae2 url('/chat/wallpaper-light.svg');
   --color-bubble-in: #ffffff;
   --color-bubble-out: #d9fdd3;
   --color-bubble-meta: #667781;
@@ -187,6 +189,7 @@
   --color-console-badge-text: #fdba8c;
 
   --color-chat-bg: #0b141a;
+  --chat-wallpaper: #0b141a url('/chat/wallpaper-dark.svg');
   --color-bubble-in: #202c33;
   --color-bubble-out: #005c4b;
   --color-bubble-meta: #8696a0;
