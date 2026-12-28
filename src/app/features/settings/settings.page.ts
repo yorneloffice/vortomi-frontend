@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Session } from '../../core/session';
 import { Workspace } from '../../core/workspace';
-import type { AgentGap } from '../agent/agent-gaps';
+import type { AgentSourceId } from '../agent/agent-sources';
 import { AgentSettingsPage } from '../agent/agent-settings';
 import { CatalogSourceSettings } from '../catalog-source/catalog-source-settings';
 import { DeliverySettingsPage } from '../delivery/delivery-settings';
@@ -84,8 +84,8 @@ export class SettingsPage {
   }
 
   /** Where the agent reads each thing from: a tab of this page, or the payment methods' own page. */
-  protected configure(gap: AgentGap): void {
-    if (gap === 'payments') void this.router.navigateByUrl('/payment-methods');
-    else void this.select(gap === 'hours' ? 'company' : 'delivery');
+  protected configure(source: AgentSourceId): void {
+    if (source === 'payments') void this.router.navigateByUrl('/payment-methods');
+    else void this.select(source === 'hours' ? 'company' : 'delivery');
   }
 }

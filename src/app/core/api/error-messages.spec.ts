@@ -11,6 +11,7 @@ const SERVER_CODES = [
   'assignee_cannot_attend', 'order_not_found', 'payment_reference_required', 'payment_reference_used','mention_not_member', 'service_window_closed', 'send_in_progress',
   'template_not_usable', 'invalid_template', 'template_exists', 'tag_not_found', 'tag_name_taken',
   'unknown_tag', 'quick_reply_not_found', 'shortcut_taken', 'stage_not_found', 'stage_name_taken',
+  'agent_document_not_found', 'agent_document_exists', 'agent_document_limit', 'agent_unavailable',
   'stage_in_use', 'inventory_item_not_found', 'sku_taken', 'insufficient_stock', 'invalid_movement',
   'category_not_found', 'category_name_taken', 'category_in_use', 'variant_type_not_found', 'variant_option_not_found',
   'variant_type_name_taken', 'variant_option_taken', 'variant_option_repeated', 'variant_type_in_use',

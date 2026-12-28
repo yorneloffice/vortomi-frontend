@@ -1,100 +1,53 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, inject, output, signal } from '@angular/core';
 import { API_CONFIG } from '../../core/api/api-config';
 import { toApiFailure } from '../../core/api/api-error';
 import { Session } from '../../core/session';
-import type { AgentSchedule, AgentSettings, AgentTone } from '../../shared/api/models';
+import type { AgentSettings } from '../../shared/api/models';
 import { Confirm } from '../../shared/ui/confirm';
 import { Icon } from '../../shared/ui/icon';
-import { OptionCards } from '../../shared/ui/option-cards';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { Switch } from '../../shared/ui/switch';
 import { Toaster } from '../../shared/ui/toaster';
 import { UnsavedChanges } from '../../shared/ui/unsaved-changes';
-import { SetupData } from '../setup/setup.data';
-import { type AgentSettingsInput, AgentRemote } from './agent-remote';
-import type { AgentGap } from './agent-gaps';
-import { type BusinessInfoDraft, BusinessInfoDialog } from './business-info.dialog';
-import { mergeInfo } from './business-info.rules';
-import { PAUSE_OPTIONS, SCHEDULE_OPTIONS, TONE_OPTIONS } from './agent.models';
+import { AgentAreas } from './agent-areas';
+import { AgentBehaviourForm } from './agent-behaviour';
+import { AgentKnowledge } from './agent-knowledge';
+import { AgentRemote } from './agent-remote';
+import type { AgentSourceId } from './agent-sources';
 
-const MAX_INFO = 4000;
+type Part = 'behaviour' | 'knowledge' | 'areas';
 
 /**
- * «Ajustes → Agente»: the sales agent answers the company's customers by itself while it is on.
- * Admins choose its name, tone, when it answers and what it may tell about the business; prices
- * and stock it takes only from the inventory. Server only: the prototype has no model.
+ * «Ajustes → Agente» (mockup web-63): the agent's switch and its three parts, one at a time: how it
+ * answers, what it knows and who attends each topic. Server only: the prototype has no model.
  */
 @Component({
   selector: 'app-agent-settings',
-  imports: [BusinessInfoDialog, Icon, OptionCards, Skeleton, Switch],
+  imports: [AgentAreas, AgentBehaviourForm, AgentKnowledge, Icon, Skeleton, Switch],
   template: `
     @if (!remote) {
       <section class="card box"><p class="empty-state"><app-icon name="sparkles" />El agente necesita el servidor: en el prototipo no hay un modelo que responda.</p></section>
-    } @else if (draft(); as d) {
+    } @else if (settings(); as s) {
       <section class="card box head">
-        <span class="badge" [class.on]="d.enabled"><app-icon name="sparkles" /></span>
+        <span class="badge" [class.on]="s.enabled"><app-icon name="sparkles" /></span>
         <div class="grow">
-          <h2>{{ d.enabled ? 'Agente encendido' : 'Agente apagado' }}</h2>
-          <p class="lead">{{ d.enabled ? 'Responde solo a tus clientes, sin que intervenga nadie del equipo.' : 'Nadie responde automáticamente: tu equipo atiende todo.' }}</p>
+          <h2>{{ s.enabled ? 'Agente encendido' : 'Agente apagado' }}</h2>
+          <p class="lead">{{ s.enabled ? 'Responde solo a tus clientes' : 'Tu equipo atiende todo' }} · {{ s.usage.replies }} de {{ s.usage.cap }} respuestas este mes</p>
         </div>
-        <app-switch label="Encender el agente" [checked]="d.enabled" [disabled]="saving()" (toggled)="patch({ enabled: $event })" />
+        <app-switch label="Encender el agente" [checked]="s.enabled" (toggled)="turn(s, $event)" />
       </section>
-
-      <div class="stats">
-        <div class="card stat"><span>Respuestas este mes</span><b>{{ saved()!.usage.replies }} <small>de {{ saved()!.usage.cap }}</small></b></div>
-        <div class="card stat"><span>Modelo</span>
-          @if (saved()!.modelReady) { <b class="ok">Conectado</b> } @else { <b class="warn">Sin configurar</b> }
-        </div>
-      </div>
-      @if (!saved()!.modelReady) {
-        <p class="form-alert warn model-warn"><app-icon name="alert" />La plataforma todavía no tiene un modelo configurado: aunque lo enciendas, el agente no responderá.</p>
+      @if (!s.modelReady) {
+        <p class="form-alert warn model-warn"><app-icon name="alert" />El agente no está disponible en este momento: aunque lo enciendas, no responderá.</p>
       }
-
-      <section class="card box">
-        <div class="field">
-          <label for="agent-name">Nombre con el que se presenta</label>
-          <input id="agent-name" class="input name" maxlength="40" [value]="d.assistantName" (input)="patch({ assistantName: value($event) })" />
-          <p class="field-hint">Saluda con «¡Hola! Qué gusto saludarte, te comunicas con {{ companyName() }}». Este nombre lo dice solo si el cliente pregunta con quién habla.</p>
-        </div>
-        <div class="field">
-          <span class="label">Tono</span>
-          <app-option-cards label="Tono" [options]="tones" [value]="d.tone" (picked)="setTone($event)" />
-        </div>
-        <div class="field">
-          <span class="label">Cuándo responde</span>
-          <app-option-cards label="Cuándo responde" [options]="schedules" [value]="d.schedule" (picked)="setSchedule($event)" />
-        </div>
-        <div class="field">
-          <span class="label">Si alguien de tu empresa responde, el agente espera</span>
-          <app-option-cards label="Cuánto espera el agente" [options]="pauses" [value]="'' + d.humanPauseMinutes" (picked)="setPause($event)" />
-          @if (d.humanPauseMinutes === 0) {
-            <p class="field-hint">Aunque tú o alguien de tu equipo le escriba al cliente, el agente contesta su siguiente mensaje. Pueden responder los dos a la vez: si quieres atenderlo tú, asígnate la conversación y el agente se calla ahí.</p>
-          } @else {
-            <p class="field-hint">Cuando tú o alguien de tu equipo le escribe al cliente, desde Vortomi o desde el WhatsApp de tu teléfono, el agente deja de responder en esa conversación. Vuelve solo cuando pasa este tiempo sin que nadie de la empresa escriba, o antes si pulsas «Devolver al agente».</p>
-          }
-        </div>
-        <div class="field">
-          <label for="agent-info">Lo que puede contarle a tus clientes</label>
-          <div class="helper">
-            <span class="badge on"><app-icon name="sparkles" /></span>
-            <p><b>¿No sabes qué escribir?</b><span>Responde unas preguntas y lo escribimos por ti.</span></p>
-            <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="writing.set(true)"><span>Usar plantilla</span></button>
-          </div>
-          <textarea id="agent-info" class="input" rows="5" [attr.maxlength]="maxInfo" [value]="d.businessInfo" (input)="patch({ businessInfo: value($event) })"
-            placeholder="Escribe aquí o usa la plantilla de tu rubro."></textarea>
-          <p class="field-hint">Dirección, encargos, garantías, cambios. Los precios y las existencias los toma solo de tu inventario; el horario, el delivery y las formas de pago, de sus secciones. {{ d.businessInfo.length }}/{{ maxInfo }}</p>
-        </div>
-        <p class="note"><app-icon name="shield" />Cuando el cliente quiere comprar, arma el pedido completo (productos, delivery o retiro, dirección, nombre y forma de pago), se lo confirma con el cliente y lo pasa a tu equipo en «Pedidos». Nunca da descuentos ni confirma pagos. Si el cliente pide una persona o el agente no sabe la respuesta, también pasa la conversación a tu equipo.</p>
-        <div class="actions">
-          @if (dirty()) { <button type="button" class="btn btn--ghost" [disabled]="saving()" (click)="reset()"><span>Descartar</span></button> }
-          <button type="button" class="btn btn--primary" [disabled]="saving() || !dirty()" [attr.aria-busy]="saving()" (click)="save()">
-            <app-icon name="check" /><span>Guardar</span>
-          </button>
-        </div>
-      </section>
-      @if (writing()) {
-        <app-business-info-dialog [current]="d.businessInfo" [max]="maxInfo" [businessType]="businessType()" [previous]="template()"
-          (added)="useTemplate($event)" (configure)="openSection($event)" (closed)="writing.set(false)" />
+      <div class="segmented parts" role="tablist" aria-label="Partes del agente">
+        @for (p of parts; track p.id) {
+          <button type="button" role="tab" [class.on]="part() === p.id" [attr.aria-selected]="part() === p.id" (click)="show(p.id)"><span class="wide">{{ p.label }}</span><span class="narrow">{{ p.short }}</span></button>
+        }
+      </div>
+      @switch (part()) {
+        @case ('behaviour') { <app-agent-behaviour [settings]="s" (changed)="settings.set($event)" /> }
+        @case ('knowledge') { <app-agent-knowledge [settings]="s" (changed)="settings.set($event)" (configure)="configure.emit($event)" /> }
+        @case ('areas') { <app-agent-areas [settings]="s" (changed)="settings.set($event)" /> }
       }
     } @else if (loadError(); as error) {
       <section class="card box">
@@ -105,33 +58,25 @@ const MAX_INFO = 4000;
       <section class="card box"><app-skeleton kind="form" [rows]="4" /></section>
     }
   `,
-  styleUrls: ['../../shared/ui/section.scss'],
+  styleUrls: ['../../shared/ui/section.scss', './agent.scss'],
   styles: `
+    :host { max-width: 860px; }
     .head { flex-direction: row; align-items: center; gap: 14px; }
     .grow { flex: 1; min-width: 0; }
     .head h2 { font-size: 16px; font-weight: 600; }
     .badge { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
       background: var(--color-surface-hover); color: var(--color-text-muted); --icon-size: 22px; }
     .badge.on { background: var(--color-primary); color: var(--color-on-primary); }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 16px; }
-    .stat { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
-    .stat span { font-size: 13px; color: var(--color-text-muted); }
-    .stat b { font-size: 20px; font-weight: 700; }
-    .stat small { font-size: 12.5px; font-weight: 400; color: var(--color-text-muted); }
-    .stat .ok { color: var(--color-success); }
-    .stat .warn { color: var(--color-warning); }
     .model-warn { margin: -4px 0 16px; }
     .retry { align-self: flex-start; }
-    .name { max-width: 280px; }
-    .helper { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 14px; border-radius: var(--radius-md);
-      background: var(--color-primary-softer); border: 1px solid var(--color-primary-soft); }
-    .helper .badge { width: 36px; height: 36px; --icon-size: 19px; }
-    .helper p { flex: 1; min-width: 180px; font-size: 13px; color: var(--color-text-2); }
-    .helper p b { display: block; font-size: 14px; color: var(--color-text); }
-    .note { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; padding: 12px 14px; border-radius: var(--radius-md);
-      background: var(--color-surface-muted); border: 1px solid var(--color-border); color: var(--color-text-2); --icon-size: 17px; }
-    .note app-icon { color: var(--color-primary-text); }
-    .actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .parts { display: flex; margin-bottom: 16px; }
+    .parts > button { flex: 1; justify-content: center; height: 38px; font-size: 14px; }
+    .parts > button.on { color: var(--color-primary-text); font-weight: 600; }
+    .narrow { display: none; }
+    @media (max-width: 480px) {
+      .wide { display: none; }
+      .narrow { display: inline; }
+    }
   `,
 })
 export class AgentSettingsPage {
@@ -139,105 +84,42 @@ export class AgentSettingsPage {
   private readonly session = inject(Session);
   private readonly toaster = inject(Toaster);
   private readonly confirm = inject(Confirm);
-  private readonly setup = inject(SetupData);
+  private readonly unsaved = inject(UnsavedChanges);
 
-  /** «Configurar» in the template: the section the agent still has nothing to read from. */
-  readonly configure = output<AgentGap>();
+  /** «Configurar»: another section of the company the agent reads from. */
+  readonly configure = output<AgentSourceId>();
 
-  protected readonly tones = TONE_OPTIONS;
-  protected readonly schedules = SCHEDULE_OPTIONS;
-  protected readonly pauses = PAUSE_OPTIONS;
-  protected readonly maxInfo = MAX_INFO;
-
-  protected readonly saved = signal<AgentSettings | null>(null);
-  protected readonly draft = signal<AgentSettingsInput | null>(null);
-  protected readonly saving = signal(false);
+  protected readonly parts: readonly { id: Part; label: string; short: string }[] = [
+    { id: 'behaviour', label: 'Cómo responde', short: 'Responde' },
+    { id: 'knowledge', label: 'Lo que sabe', short: 'Sabe' },
+    { id: 'areas', label: 'Quién atiende', short: 'Atiende' },
+  ];
+  protected readonly part = signal<Part>('behaviour');
+  protected readonly settings = signal<AgentSettings | null>(null);
   /** The settings could not be read: said with a retry instead of loading forever. */
   protected readonly loadError = signal<string | null>(null);
-  /** The template's questions are open. */
-  protected readonly writing = signal(false);
-  /** What the template added on this visit. */
-  protected readonly template = signal<BusinessInfoDraft | null>(null);
-  protected readonly businessType = computed(() => this.setup.status()?.businessType ?? this.session.tenant()?.businessType ?? 'other');
-  protected readonly companyName = computed(() => this.session.tenant()?.name ?? 'tu empresa');
-  protected readonly dirty = computed(() => {
-    const saved = this.saved();
-    const draft = this.draft();
-    return !!saved && !!draft && (Object.keys(draft) as (keyof AgentSettingsInput)[]).some((key) => draft[key] !== saved[key]);
-  });
 
   constructor() {
-    inject(UnsavedChanges).track(this.dirty);
     void this.load();
   }
 
-  protected value(event: Event): string {
-    return (event.target as HTMLInputElement).value;
+  /** Changing part closes its form: ask first if it has unsaved changes. */
+  protected async show(part: Part): Promise<void> {
+    if (part !== this.part() && (await this.unsaved.mayLeave())) this.part.set(part);
   }
 
-  protected patch(change: Partial<AgentSettingsInput>): void {
-    this.draft.update((d) => (d ? { ...d, ...change } : d));
-  }
-
-  protected setTone(value: string): void {
-    this.patch({ tone: value as AgentTone });
-  }
-
-  protected setSchedule(value: string): void {
-    this.patch({ schedule: value as AgentSchedule });
-  }
-
-  protected setPause(value: string): void {
-    this.patch({ humanPauseMinutes: Number(value) });
-  }
-
-  protected useTemplate(draft: BusinessInfoDraft): void {
-    this.patch({ businessInfo: mergeInfo(this.draft()?.businessInfo ?? '', draft.text, this.template()?.text) });
-    this.template.set(draft);
-    this.writing.set(false);
-    this.toaster.show('Texto agregado. Revísalo y pulsa «Guardar».');
-  }
-
-  protected openSection(gap: AgentGap): void {
-    this.writing.set(false);
-    this.configure.emit(gap);
-  }
-
-  protected reset(): void {
-    const saved = this.saved();
-    if (saved) this.draft.set(pick(saved));
-  }
-
-  protected async save(): Promise<void> {
-    const draft = this.draft();
+  /** Turning it on or off changes who answers the customers: asked first, and saved inside the dialog. */
+  protected async turn({ assistantName, tone, schedule, humanPauseMinutes }: AgentSettings, enabled: boolean): Promise<void> {
     const tenantId = this.session.tenant()?.id;
-    if (!draft || !tenantId || !this.remote || this.saving()) return;
-    if (!draft.assistantName.trim()) return this.toaster.show('Escribe el nombre con el que se presenta.', 'info');
     const remote = this.remote;
-    const write = async () => {
-      const saved = await remote.save(tenantId, { ...draft, assistantName: draft.assistantName.trim(), businessInfo: draft.businessInfo.trim() });
-      this.saved.set(saved);
-      this.draft.set(pick(saved));
-    };
-    this.saving.set(true);
-    try {
-      // Turning it on or off changes who answers the customers: asked first, and saved inside the dialog.
-      if (draft.enabled !== this.saved()?.enabled) {
-        const done = await this.confirm.ask(
-          draft.enabled
-            ? { title: '¿Encender el agente?', message: 'Desde que guardes, responde solo a tus clientes con lo que configuraste aquí, sin que intervenga nadie del equipo.', confirmLabel: 'Encender y guardar', action: write }
-            : { title: '¿Apagar el agente?', message: 'Nadie responderá automáticamente: tu equipo atenderá todas las conversaciones.', confirmLabel: 'Apagar y guardar', danger: true, action: write },
-        );
-        if (!done) return;
-      } else {
-        await write();
-      }
-      this.toaster.show(draft.enabled ? 'Agente guardado: ya responde a tus clientes' : 'Agente guardado: está apagado');
-    } catch (error) {
-      this.toaster.show(toApiFailure(error).message, 'info');
-    } finally {
-      this.saving.set(false);
-    }
+    if (!tenantId || !remote) return;
+    const action = async () => this.settings.set(await remote.saveBehaviour(tenantId, { enabled, assistantName, tone, schedule, humanPauseMinutes }));
+    const done = await this.confirm.ask(
+      enabled
+        ? { title: '¿Encender el agente?', message: 'Desde ahora responde solo a tus clientes con lo que configuraste aquí, sin que intervenga nadie del equipo.', confirmLabel: 'Encender', action }
+        : { title: '¿Apagar el agente?', message: 'Nadie responderá automáticamente: tu equipo atenderá todas las conversaciones.', confirmLabel: 'Apagar', danger: true, action },
+    );
+    if (done) this.toaster.show(enabled ? 'Agente encendido: ya responde a tus clientes' : 'Agente apagado');
   }
 
   protected retry(): void {
@@ -249,20 +131,9 @@ export class AgentSettingsPage {
     const tenantId = this.session.tenant()?.id;
     if (!this.remote || !tenantId) return;
     try {
-      const saved = await this.remote.get(tenantId);
-      this.saved.set(saved);
-      this.draft.set(pick(saved));
+      this.settings.set(await this.remote.get(tenantId));
     } catch (error) {
       this.loadError.set(toApiFailure(error).message);
     }
   }
 }
-
-const pick = ({ enabled, assistantName, tone, schedule, businessInfo, humanPauseMinutes }: AgentSettings): AgentSettingsInput => ({
-  enabled,
-  assistantName,
-  tone,
-  schedule,
-  businessInfo,
-  humanPauseMinutes,
-});

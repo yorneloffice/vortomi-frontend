@@ -96,6 +96,10 @@ const MESSAGES: Record<string, string> = {
   quick_reply_not_found: 'Esa respuesta rápida ya no existe.',
   shortcut_taken: 'Ese atajo ya lo usa otra respuesta rápida.',
   stage_not_found: 'Esa etapa ya no existe.',
+  agent_document_not_found: 'Esa ficha ya no existe. Recarga la página.',
+  agent_document_exists: 'Esa ficha sugerida ya está llena. Recarga la página y edítala.',
+  agent_document_limit: 'Llegaste al máximo de fichas: borra una que no uses para crear otra.',
+  agent_unavailable: 'Los ajustes del agente no están disponibles en este momento.',
   stage_name_taken: 'Ya existe una etapa con ese nombre.',
   stage_in_use: 'Esa etapa todavía tiene contactos. Muévelos a otra antes de borrarla.',
 

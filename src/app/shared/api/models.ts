@@ -523,22 +523,82 @@ export interface AuditEntry {
 }
 
 /** Why the sales agent passed a conversation to a person (same codes as the server). */
-export type HandoffReason = 'customer_asked' | 'purchase' | 'order_placed' | 'agent_unsure' | 'agent_error' | 'limit_reached' | 'catalog_unavailable' | 'media_received';
+export type HandoffReason = 'customer_asked' | 'purchase' | 'order_placed' | 'agent_unsure' | 'agent_error' | 'limit_reached' | 'catalog_unavailable' | 'media_received' | 'topic_for_team';
 export type AgentTone = 'friendly' | 'formal' | 'brief';
 export type AgentSchedule = 'always' | 'after_hours';
 
-/** «Ajustes → Agente». */
+export type AgentArea = 'information' | 'sales' | 'payments' | 'deliveries' | 'claims';
+/** Who attends an area: the agent, or a person of the company. */
+export type AreaMode = 'answers' | 'hands_off';
+
+/** What the agent may tell anyone about one topic. */
+export interface AgentSheet {
+  id: Id;
+  area: AgentArea;
+  title: string;
+  /** One sentence: how the agent knows when to open it. */
+  summary: string;
+  body: string;
+  active: boolean;
+  /** The suggestion it fills, and the answers that wrote it (null: the company wrote the text). */
+  templateId: string | null;
+  answers: Readonly<Record<string, string>> | null;
+}
+
+interface SheetQuestionBase {
+  id: string;
+  label: string;
+  hint?: string;
+  /** Asked only while that question has one of these answers, and written inside its sentence. */
+  detailOf?: { id: string; values: readonly string[] };
+}
+export type SheetQuestion = SheetQuestionBase &
+  (
+    | { kind: 'choice'; show: 'list' | 'menu'; options: readonly { value: string; label: string; text: string }[] }
+    /** `text` is the sentence, with {value} where the answer goes. */
+    | { kind: 'text'; placeholder: string; maxLength: number; text: string }
+  );
+
+/** A sheet we suggest to the company's business type, with the questions that write it. */
+export interface SuggestedSheet {
+  id: string;
+  area: AgentArea;
+  title: string;
+  summary: string;
+  questions: readonly SheetQuestion[];
+}
+
+/** A short fact the agent may tell: the address, a social network, another way to reach the company. */
+export interface AgentFact {
+  key: string;
+  label: string;
+  placeholder: string;
+  maxLength: number;
+  /** Always in sight, or only once the company adds it from the list. */
+  shown: 'always' | 'when_added';
+  /** A handle is kept as "@name", even when the profile's link was pasted. */
+  format: 'text' | 'handle';
+  value: string;
+}
+
+/** «Ajustes → Agente». The labels and lists come from the server: they are the same for every company. */
 export interface AgentSettings {
   enabled: boolean;
   assistantName: string;
   tone: AgentTone;
   schedule: AgentSchedule;
-  businessInfo: string;
   /** Minutes the agent waits after someone of the company writes in a conversation (5 to 60); 0: it never waits. */
   humanPauseMinutes: number;
   /** False when the platform has no model: the agent cannot answer anywhere. */
   modelReady: boolean;
   usage: { replies: number; cap: number };
+  /** Rules the company adjusts, always by picking an option. */
+  rules: readonly { id: string; label: string; hint: string | null; options: readonly { value: string; label: string }[]; choice: string }[];
+  areas: readonly { id: AgentArea; label: string; hint: string; mode: AreaMode }[];
+  facts: readonly AgentFact[];
+  documents: readonly AgentSheet[];
+  suggested: readonly SuggestedSheet[];
+  limits: { documents: number; title: number; summary: number; body: number };
 }
 
 export type DeliveryMode = 'flat' | 'zones';
