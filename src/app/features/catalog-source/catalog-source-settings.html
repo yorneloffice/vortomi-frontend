@@ -23,7 +23,6 @@
     @if (saved && !editing()) {
       <div class="step">
         <h3>Conexión guardada</h3>
-        @if (saved.kind === 'vortomi') { <p class="lead">{{ texts().managed }}</p> }
         <dl class="facts">
           @for (fact of facts(); track fact.label) { <dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd> }
           <dt>Último cambio</dt><dd>{{ changedText(saved) }}</dd>
@@ -32,9 +31,7 @@
         @if (error(); as message) { <p class="form-alert" role="alert"><app-icon name="alert" />{{ message }}</p> }
         <div class="buttons">
           <button type="button" class="btn" [disabled]="working() !== null" [attr.aria-busy]="working() === 'check'" (click)="check()"><span>Probar conexión</span></button>
-          @if (saved.kind === 'own') {
-            <button type="button" class="btn" [disabled]="working() !== null" (click)="edit()"><app-icon name="edit" /><span>Editar</span></button>
-          }
+          <button type="button" class="btn" [disabled]="working() !== null" (click)="edit()"><app-icon name="edit" /><span>Editar</span></button>
           <button type="button" class="link danger" [disabled]="working() !== null" (click)="remove()">Quitar conexión</button>
         </div>
       </div>
@@ -89,7 +86,7 @@
               <span class="label">Moneda del precio</span>
               <app-select-menu label="Moneda del precio" [options]="currencies" [value]="fields().currency" (picked)="setFields({ currency: $any($event) })" />
               <p class="field-hint">
-                @if (fields().currency === 'VES') { Se pasan a dólares con la tasa de cambio de la empresa: puede haber una diferencia de céntimos. } @else { En qué moneda están los precios de la API. }
+                @if (fields().currency === 'VES') { Se pasan a dólares con la tasa: puede haber una diferencia de céntimos. } @else { En qué moneda están los precios de la API. }
               </p>
             </div>
             <div class="field">
@@ -105,15 +102,17 @@
               </div>
             }
           }
+          @if (extras(); as e) { <app-catalog-extra-fields class="extras" [menus]="e" [fields]="fields()" (changed)="setFields($event)" /> }
         </div>
 
         <div class="step">
           <div class="head"><span class="n" aria-hidden="true">3</span><div><h3>{{ texts().previewTitle }}</h3><p class="lead">Revisa que los nombres y precios sean correctos antes de guardar.</p></div></div>
           @if (preview(); as rows) {
+            @if (systemRate(); as rate) { <p class="lead">Tasa del sistema: <b>{{ rate }} por dólar</b></p> }
             @if (rows.length) {
               <ul class="preview">
                 @for (row of rows; track $index) {
-                  <li [class.out]="!row.offered"><span class="grow">{{ row.name }}</span><b>{{ row.price }}</b><small>{{ row.availability }}</small></li>
+                  <li [class.out]="!row.offered"><span class="grow">{{ row.name }}<small>{{ row.about }}</small></span><span class="price"><b>{{ row.price }}</b>@if (row.otherPrice) { <small>{{ row.otherPrice }}</small> }</span></li>
                 }
               </ul>
             } @else {

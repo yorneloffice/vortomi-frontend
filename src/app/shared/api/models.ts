@@ -325,7 +325,7 @@ export interface ExchangeRateBook {
   rateSource: RateSource;
   bcv: BcvStatus;
   exchangeRates: ExchangeRate[];
-  /** Only for a company with its own catalog system (La Campiña): its rate and whether it is used. */
+  /** Only for a company with its own catalog system that has a rate: its rate and whether it is used. */
   system: SystemRateStatus | null;
 }
 

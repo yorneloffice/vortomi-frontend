@@ -10,6 +10,8 @@ export interface MenuOption {
   color?: string;
   /** A short note on the right («Dólares»). */
   hint?: string;
+  /** A second line under the label («viene de precio_usd»). */
+  note?: string;
   /** Shown but not choosable. */
   disabled?: boolean;
 }
@@ -26,6 +28,7 @@ export const MENU_STYLES = `
     :host(.compact) .trigger { min-height: 34px; padding: 3px 10px; font-size: 13px; }
     :host(.compact) .ic { width: 22px; height: 22px; }
     .value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .value small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 400; line-height: 1.3; color: var(--color-text-muted); }
     .placeholder { color: var(--color-text-faint); }
     .chev { --icon-size: 16px; color: var(--color-text-muted); }
     .ic { width: 28px; height: 28px; flex-shrink: 0; border-radius: 8px; background: var(--color-surface-hover); color: var(--color-text-muted);
@@ -63,7 +66,7 @@ export const normalize = (text: string) => text.normalize('NFD').replace(/\p{Dia
     <button type="button" class="trigger" [class.open]="open()" [disabled]="disabled()" [attr.aria-label]="label()" aria-haspopup="listbox" [attr.aria-expanded]="open()" (click)="toggle()">
       @if (selected(); as s) {
         @if (s.icon) { <span class="ic" [class.colored]="!!s.color" [style.background]="s.color ?? null"><app-icon [name]="s.icon" /></span> }
-        <span class="value">{{ s.label }}</span>
+        <span class="value">{{ s.label }}@if (s.note) { <small>{{ s.note }}</small> }</span>
         @if (s.hint) { <span class="hint">{{ s.hint }}</span> }
       } @else {
         <span class="value placeholder">{{ placeholder() }}</span>
@@ -82,7 +85,7 @@ export const normalize = (text: string) => text.normalize('NFD').replace(/\p{Dia
             <li role="option" [attr.aria-selected]="option.value === value()" [attr.aria-disabled]="option.disabled || null" [class.on]="option.value === value()"
               [class.active]="i === active()" [class.disabled]="!!option.disabled" (mouseenter)="active.set(i)" (click)="pick(option)">
               @if (option.icon) { <span class="ic" [class.colored]="!!option.color" [style.background]="option.color ?? null"><app-icon [name]="option.icon" /></span> }
-              <span class="value">{{ option.label }}</span>
+              <span class="value">{{ option.label }}@if (option.note) { <small>{{ option.note }}</small> }</span>
               @if (option.hint) { <span class="hint">{{ option.hint }}</span> }
               @if (option.value === value()) { <app-icon name="check" class="tick" /> }
             </li>
@@ -115,7 +118,7 @@ export class SelectMenu {
   protected readonly selected = computed(() => this.options().find((o) => o.value === this.value()) ?? null);
   protected readonly shown = computed(() => {
     const needle = normalize(this.query());
-    return needle ? this.options().filter((o) => normalize(o.label).includes(needle)) : this.options();
+    return needle ? this.options().filter((o) => normalize(`${o.label} ${o.note ?? ''}`).includes(needle)) : this.options();
   });
 
   protected toggle(): void {

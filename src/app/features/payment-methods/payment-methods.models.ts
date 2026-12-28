@@ -54,7 +54,7 @@ export const PAYMENT_TYPES: readonly MethodTypeInfo[] = [
     color: '#5850ec',
     fields: [
       { kind: 'bank', label: 'Banco' },
-      holder('Ej.: Inversiones La Campiña, C.A.'),
+      holder('Ej.: Inversiones El Ejemplo, C.A.'),
       { kind: 'text', label: 'Número de cuenta', placeholder: '20 dígitos' },
       { kind: 'document', label: 'DNI' },
     ],

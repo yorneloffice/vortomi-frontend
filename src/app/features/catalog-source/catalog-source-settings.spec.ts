@@ -9,8 +9,8 @@ import type { CatalogConnection, CatalogTest } from './catalog-source.models';
 import { CatalogSourceRemote } from './catalog-source-remote';
 
 const CONNECTION: CatalogConnection = {
-  kind: 'own', enabled: false, url: 'https://a.test/p', hasKey: true, updatedAt: '2026-12-22T14:00:00Z', updatedBy: { name: 'Laura', from: 'company' },
-  fields: { name: 'nombre', price: 'precio', currency: 'USD', stock: null, available: null },
+  enabled: false, url: 'https://a.test/p', hasKey: true, updatedAt: '2026-12-22T14:00:00Z', updatedBy: { name: 'Laura', from: 'company' },
+  fields: { name: 'nombre', price: 'precio', currency: 'USD', stock: null, available: null, detail: null, otherPrice: null, rate: null },
 };
 const TEST: CatalogTest = {
   count: 1,
@@ -18,7 +18,8 @@ const TEST: CatalogTest = {
     { path: 'nombre', kind: 'text', samples: [{ text: 'Café', amount: null }] },
     { path: 'precio', kind: 'number', samples: [{ text: '6.5', amount: 6.5 }] },
   ],
-  suggestion: { name: 'nombre', price: 'precio', currency: 'USD', stock: null, available: null },
+  general: [],
+  suggestion: { name: 'nombre', price: 'precio', currency: 'USD', stock: null, available: null, detail: null, otherPrice: null, rate: null },
 };
 
 async function setup(connection: CatalogConnection | null) {
@@ -85,6 +86,23 @@ describe('CatalogSourceSettings', () => {
     await press('Editar');
     await press('Probar conexión');
     expect(api.test).toHaveBeenCalledWith('ten_1', { url: 'https://a.test/p' });
+  });
+
+  it('«Más datos» shows only when the API has more, and stays closed until asked for', async () => {
+    const { api, host, press, type } = await setup(null);
+    await type('#catalog-url', 'https://a.test/p');
+    await press('Probar conexión');
+    expect(host.textContent).not.toContain('Más datos');
+    api.test.mockResolvedValueOnce({ ...TEST, general: [{ path: 'tasa', kind: 'number', samples: [{ text: '250', amount: 250 }] }], suggestion: { ...TEST.suggestion, rate: 'tasa' } });
+    await press('Probar conexión');
+    expect(host.textContent).toContain('En uso: tasa del día.');
+    expect(host.textContent).toContain('250,00 Bs por dólar');
+    const top = host.querySelector<HTMLButtonElement>('app-catalog-extra-fields .top')!;
+    expect(top.getAttribute('aria-expanded')).toBe('false');
+    top.click();
+    await Promise.resolve();
+    await press('Guardar');
+    expect(api.save).toHaveBeenCalledWith('ten_1', expect.objectContaining({ fields: { ...TEST.suggestion, rate: 'tasa' } }));
   });
 
   it('says why it could not be read and saves nothing', async () => {

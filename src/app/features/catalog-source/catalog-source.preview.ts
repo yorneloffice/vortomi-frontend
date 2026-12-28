@@ -16,8 +16,11 @@ const SAMPLE: CatalogTest = {
     numbers('stock', [18, 40, 0]),
     { path: 'activo', kind: 'boolean', samples: [{ text: 'Sí', amount: null }, { text: 'Sí', amount: null }, { text: 'Sí', amount: null }] },
     texts('categoria.nombre', ['Víveres', 'Víveres', 'Víveres']),
+    texts('presentacion', ['Bolsa', 'Paquete', 'Caja de 12']),
+    numbers('precio_venta_bs', [1625, 450, 337.5]),
   ],
-  suggestion: { name: 'nombre', price: 'precio_venta', currency: null, stock: 'stock', available: 'activo' },
+  general: [numbers('total', [24]), numbers('tasa.valor', [250])],
+  suggestion: { name: 'nombre', price: 'precio_venta', currency: null, stock: 'stock', available: 'activo', detail: 'presentacion', otherPrice: null, rate: 'tasa.valor' },
 };
 
 /** The panel without a server ('mock' mode, never deployed): connections live in memory. */
@@ -40,7 +43,6 @@ export class CatalogSourcePreview implements CatalogSourceApi {
   async save(tenantId: Id, input: CatalogAddress & { fields: CatalogFields }) {
     const before = this.connections.get(tenantId);
     this.connections.set(tenantId, {
-      kind: 'own',
       enabled: before?.enabled ?? false,
       url: input.url,
       hasKey: input.apiKey === undefined ? (before?.hasKey ?? false) : input.apiKey !== null,

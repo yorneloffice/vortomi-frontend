@@ -11,12 +11,14 @@ import { Skeleton } from '../../shared/ui/skeleton';
 import { Switch } from '../../shared/ui/switch';
 import { Toaster } from '../../shared/ui/toaster';
 import { UnsavedChanges } from '../../shared/ui/unsaved-changes';
+import { formatAmount } from '../../shared/format/money';
+import { CatalogExtraFields } from './catalog-extra-fields';
 import { CATALOG_TEXTS } from './catalog-source-texts';
 import type { CatalogAudience, CatalogConnection, CatalogConnectionView, CatalogTest } from './catalog-source.models';
 import { CatalogSourceRemote } from './catalog-source-remote';
-import { type AddressDraft, CURRENCY_OPTIONS, type FieldsDraft, completeFields, fieldMenus, previewRows, savedFacts, startingFields, toAddress } from './catalog-source.rules';
+import { type AddressDraft, CURRENCY_OPTIONS, type FieldsDraft, completeFields, extraMenus, fieldMenus, previewRows, rateOf, savedFacts, startingFields, toAddress, withChange } from './catalog-source.rules';
 
-const NO_FIELDS: FieldsDraft = { name: null, price: null, currency: null, stock: null, available: null };
+const NO_FIELDS: FieldsDraft = { name: null, price: null, currency: null, stock: null, available: null, detail: null, otherPrice: null, rate: null };
 const NEW_ADDRESS: AddressDraft = { url: '', keepKey: false, key: '' };
 
 /**
@@ -27,7 +29,7 @@ const NEW_ADDRESS: AddressDraft = { url: '', keepKey: false, key: '' };
  */
 @Component({
   selector: 'app-catalog-source-settings',
-  imports: [Icon, PasswordField, SelectMenu, Skeleton, Switch],
+  imports: [CatalogExtraFields, Icon, PasswordField, SelectMenu, Skeleton, Switch],
   templateUrl: './catalog-source-settings.html',
   styleUrls: ['../../shared/ui/section.scss', './catalog-source-settings.scss'],
 })
@@ -57,6 +59,11 @@ export class CatalogSourceSettings {
 
   protected readonly facts = computed(() => (this.connection() ? savedFacts(this.connection()!) : []));
   protected readonly menus = computed(() => (this.test() ? fieldMenus(this.test()!) : null));
+  protected readonly extras = computed(() => (this.test() ? extraMenus(this.test()!, this.fields()) : null));
+  protected readonly systemRate = computed(() => {
+    const rate = this.test() && rateOf(this.test()!, this.fields());
+    return rate ? formatAmount(rate, 'VES') : null;
+  });
   protected readonly preview = computed(() => {
     const test = this.test();
     const fields = completeFields(this.fields());
@@ -102,7 +109,7 @@ export class CatalogSourceSettings {
   }
 
   protected setFields(change: Partial<FieldsDraft>): void {
-    this.fields.update((f) => ({ ...f, ...change }));
+    this.fields.update((f) => withChange(f, change));
     this.error.set(null);
   }
 
@@ -164,11 +171,10 @@ export class CatalogSourceSettings {
   }
 
   protected async remove(): Promise<void> {
-    const connection = this.connection();
-    if (!connection) return;
+    if (!this.connection()) return;
     const done = await this.confirm.ask({
       title: '¿Quitar la conexión?',
-      message: `Se borran la dirección y la clave guardadas, y el agente usa el inventario de Vortomi. ${connection.kind === 'vortomi' ? this.texts().removeManaged : 'La API no cambia: se puede volver a conectar cuando quieras.'}`,
+      message: 'Se borran la dirección y la clave guardadas, y el agente usa el inventario de Vortomi. La API no cambia: se puede volver a conectar cuando quieras.',
       confirmLabel: 'Quitar',
       danger: true,
       action: async () => this.show(await this.api().remove(this.tenantId())),

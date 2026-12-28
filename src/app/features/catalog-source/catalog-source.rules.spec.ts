@@ -1,5 +1,5 @@
 import type { CatalogTest } from './catalog-source.models';
-import { completeFields, fieldMenus, previewRows, startingFields, toAddress } from './catalog-source.rules';
+import { completeFields, extraMenus, extrasInUse, fieldMenus, previewRows, savedFacts, startingFields, toAddress, withChange } from './catalog-source.rules';
 
 const TEST: CatalogTest = {
   count: 3,
@@ -9,9 +9,20 @@ const TEST: CatalogTest = {
     { path: 'stock', kind: 'number', samples: [{ text: '18', amount: 18 }, { text: '0', amount: 0 }, { text: '1', amount: 1 }, { text: null, amount: null }] },
     { path: 'activo', kind: 'boolean', samples: [{ text: 'Sí', amount: null }, { text: 'Sí', amount: null }, { text: 'Sí', amount: null }, { text: 'No', amount: null }] },
   ],
-  suggestion: { name: 'nombre', price: 'precio', currency: null, stock: 'stock', available: 'activo' },
+  general: [],
+  suggestion: { name: 'nombre', price: 'precio', currency: null, stock: 'stock', available: 'activo', detail: null, otherPrice: null, rate: null },
 };
-const FIELDS = { name: 'nombre', price: 'precio', currency: 'USD' as const, stock: 'stock', available: null };
+const FIELDS = { name: 'nombre', price: 'precio', currency: 'USD' as const, stock: 'stock', available: null, detail: null, otherPrice: null, rate: null };
+
+const RICH: CatalogTest = {
+  ...TEST,
+  fields: [
+    ...TEST.fields,
+    { path: 'talla', kind: 'text', samples: [{ text: 'Talla M', amount: null }] },
+    { path: 'precio_bs', kind: 'number', samples: [{ text: '1630', amount: 1630 }] },
+  ],
+  general: [{ path: 'tasa', kind: 'number', samples: [{ text: '250', amount: 250 }] }],
+};
 
 describe('the address', () => {
   it('goes without a key when the API is public, and leaves the stored one alone when it is kept', () => {
@@ -49,10 +60,43 @@ describe('the fields', () => {
 describe('the preview', () => {
   it('shows the first products as the agent will offer them, without those it leaves out', () => {
     expect(previewRows(TEST, { ...FIELDS, available: 'activo' })).toEqual([
-      { name: 'Café', price: '6,50 $', availability: 'Quedan 18', offered: true },
-      { name: 'Pan', price: '1,00 $', availability: 'Agotado', offered: false },
-      { name: 'Té', price: '3,00 $', availability: 'No disponible', offered: false },
+      { name: 'Café', price: '6,50 $', otherPrice: null, about: 'Quedan 18', offered: true },
+      { name: 'Pan', price: '1,00 $', otherPrice: null, about: 'Agotado', offered: false },
+      { name: 'Té', price: '3,00 $', otherPrice: null, about: 'No disponible', offered: false },
     ]);
-    expect(previewRows(TEST, { ...FIELDS, stock: null, currency: 'VES' })[0]).toMatchObject({ price: '6,50 Bs', availability: 'Disponible' });
+    expect(previewRows(TEST, { ...FIELDS, stock: null, currency: 'VES' })[0]).toMatchObject({ price: '6,50 Bs', about: 'Disponible' });
+  });
+
+  it('with the system’s rate shows both prices: the given one, else the calculated', () => {
+    const rows = (change: object) => previewRows(RICH, { ...FIELDS, rate: 'tasa', detail: 'talla', ...change });
+    expect(rows({ otherPrice: 'precio_bs' })[0]).toMatchObject({ price: '6,50 $', otherPrice: '1.630,00 Bs', about: 'Talla M · Quedan 18' });
+    expect(rows({})[0]).toMatchObject({ otherPrice: '1.625,00 Bs' });
+    expect(rows({ price: 'precio_bs', currency: 'VES' })[0]).toMatchObject({ price: '1.630,00 Bs', otherPrice: '6,52 $' });
+  });
+});
+
+describe('«Más datos»', () => {
+  it('is not shown when the API gives nothing for it', () => {
+    expect(extraMenus(TEST, FIELDS)).toBeNull();
+  });
+
+  it('offers the other price only with a rate, and never the same field twice', () => {
+    expect(extraMenus(RICH, FIELDS)).toMatchObject({ otherPrice: null, rate: [{ value: '' }, { value: 'tasa', label: '250', note: 'viene de tasa' }], detail: [{ value: '' }, { value: 'talla' }] });
+    expect(extraMenus(RICH, { ...FIELDS, rate: 'tasa' })!.otherPrice!.map((o) => o.value)).toEqual(['', 'stock', 'precio_bs']);
+  });
+
+  it('forgets the other price when its price, currency or rate change', () => {
+    const chosen = { ...FIELDS, rate: 'tasa', otherPrice: 'precio_bs' };
+    expect(withChange(chosen, { detail: 'talla' }).otherPrice).toBe('precio_bs');
+    for (const change of [{ price: 'stock' }, { currency: 'VES' as const }, { rate: null }]) expect(withChange(chosen, change).otherPrice).toBeNull();
+  });
+
+  it('says what is in use, closed and once saved', () => {
+    const fields = { ...FIELDS, rate: 'tasa', otherPrice: 'precio_bs', detail: 'talla' };
+    expect(extrasInUse(fields)).toBe('En uso: tasa del día, precio en bolívares y tipo o detalle.');
+    expect(extrasInUse(FIELDS)).toContain('Opcionales');
+    const facts = savedFacts({ enabled: true, url: 'https://a.test', hasKey: false, fields, updatedAt: '', updatedBy: { name: null, from: 'company' } });
+    expect(facts).toContainEqual({ label: 'Tasa del día', value: 'viene de tasa' });
+    expect(facts.map((f) => f.label)).not.toContain('Disponible');
   });
 });

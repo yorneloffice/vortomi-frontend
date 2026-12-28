@@ -11,15 +11,19 @@ export interface CatalogFields {
   currency: CatalogCurrency;
   stock: string | null;
   available: string | null;
+  /** What tells alike products apart: size, presentation, type... */
+  detail: string | null;
+  /** The price in the other currency; it goes with `rate`. */
+  otherPrice: string | null;
+  /** The system's own rate, outside its products. */
+  rate: string | null;
 }
 
 export interface CatalogConnection {
-  /** 'own': set up in this screen; 'vortomi': our team wrote it for that company's system. */
-  kind: 'own' | 'vortomi';
   enabled: boolean;
   url: string;
   hasKey: boolean;
-  fields: CatalogFields | null;
+  fields: CatalogFields;
   updatedAt: IsoDate;
   updatedBy: { name: string | null; from: CatalogAudience };
 }
@@ -40,6 +44,8 @@ export interface CatalogField {
 export interface CatalogTest {
   count: number;
   fields: CatalogField[];
+  /** Amounts outside the products, with one sample each: where the rate would be. */
+  general: CatalogField[];
   suggestion: { [K in keyof CatalogFields]: CatalogFields[K] | null };
 }
 

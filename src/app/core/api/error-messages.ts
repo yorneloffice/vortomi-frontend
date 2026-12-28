@@ -189,7 +189,6 @@ const MESSAGES: Record<string, string> = {
   catalog_no_products: 'La dirección respondió, pero no encontramos una lista de productos con precio.',
   catalog_fields_missing: 'La API ya no trae los datos elegidos. Prueba la conexión y confírmalos otra vez.',
   catalog_key_needed: 'La dirección es de otro sistema: por seguridad, escribe su clave de nuevo o quítala.',
-  catalog_managed: 'Esta conexión la preparó el equipo de Vortomi. Para poner otra, primero quítala.',
   catalog_not_connected: 'Esta empresa ya no tiene una API conectada. Recarga la página.',
   catalog_too_many_tests: 'Se probó muchas veces seguidas. Espera unos minutos e inténtalo de nuevo.',
 

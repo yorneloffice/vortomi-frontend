@@ -41,8 +41,8 @@ function previewPayments(): ReviewDetail[] {
   const first: ReviewDetail = {
     ...base,
     id: 'review-1',
-    tenantId: 'tenant-campina',
-    tenantName: 'Agua Potable La Campiña',
+    tenantId: 'tenant-manantial',
+    tenantName: 'Agua Potable El Manantial',
     status: 'in_review',
     planName: 'Vortomi',
     months: 3,

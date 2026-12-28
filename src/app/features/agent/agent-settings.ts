@@ -60,7 +60,6 @@ type Part = 'behaviour' | 'knowledge' | 'areas';
   `,
   styleUrls: ['../../shared/ui/section.scss', './agent.scss'],
   styles: `
-    :host { max-width: 860px; }
     .head { flex-direction: row; align-items: center; gap: 14px; }
     .grow { flex: 1; min-width: 0; }
     .head h2 { font-size: 16px; font-weight: 600; }
