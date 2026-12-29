@@ -410,7 +410,34 @@ export type ConsoleAction =
   | 'subscription.payment_rejected'
   | 'subscription.exempted'
   | 'subscription.exemption_changed'
-  | 'subscription.exemption_removed';
+  | 'subscription.exemption_removed'
+  | 'ai_models.changed';
+
+/** Why a model of the platform did not answer (backend AI_FAILURES). */
+export type ApiAiFailure = 'no_credit' | 'limit' | 'bad_key' | 'slow' | 'down' | 'other';
+
+/** GET and PUT /platform/ai-models (mockup web-66): in the order they answer. Never their keys, only whether they are set. */
+export interface ApiAiModel {
+  name: string;
+  label: string;
+  provider: string;
+  enabled: boolean;
+  hasKey: boolean;
+  switchedAt: string | null;
+  switchedBy: string | null;
+  lastAnswerAt: string | null;
+  lastFailureAt: string | null;
+  lastFailure: ApiAiFailure | null;
+  answersToday: number;
+}
+
+/** POST /platform/ai-models/:name/test: its answer to an invented question, or why there was none. */
+export interface ApiAiModelTest {
+  question: string;
+  answer: string | null;
+  ms: number;
+  failure: ApiAiFailure | null;
+}
 
 /** GET /public/platform-invitations/:token */
 export interface ApiPlatformInvitationPreview {

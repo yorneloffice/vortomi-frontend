@@ -96,6 +96,7 @@ export const PLATFORM_ROUTES: Routes = [
   {
     path: 'settings',
     title: 'Ajustes · Consola',
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./settings/platform-settings.page').then((m) => m.PlatformSettingsPage),
   },
   {

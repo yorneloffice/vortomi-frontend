@@ -85,7 +85,7 @@ export function teamEventText(event: TeamEvent): { actor: string; text: string; 
   return { actor: event.actorName, text: look.text, subject: event.action === 'admin.joined' ? null : (event.subjectName ?? event.subjectEmail) };
 }
 
-export type ActivityKind = 'all' | 'companies' | 'numbers' | 'invitations' | 'types' | 'subscriptions';
+export type ActivityKind = 'all' | 'companies' | 'numbers' | 'invitations' | 'types' | 'subscriptions' | 'settings';
 
 const CONSOLE_ACTION: Record<ConsoleAction, { text: string; kind: Exclude<ActivityKind, 'all'>; icon: IconName; tone: string }> = {
   'tenant.created': { text: 'dio de alta a', kind: 'companies', icon: 'plus', tone: 'green' },
@@ -117,6 +117,7 @@ const CONSOLE_ACTION: Record<ConsoleAction, { text: string; kind: Exclude<Activi
   'subscription.exempted': { text: 'exoneró del pago a', kind: 'subscriptions', icon: 'check', tone: 'blue' },
   'subscription.exemption_changed': { text: 'cambió la exoneración de', kind: 'subscriptions', icon: 'edit', tone: 'gray' },
   'subscription.exemption_removed': { text: 'quitó la exoneración de', kind: 'subscriptions', icon: 'x', tone: 'amber' },
+  'ai_models.changed': { text: 'cambió las inteligencias artificiales que responden', kind: 'settings', icon: 'sparkles', tone: 'blue' },
 };
 
 export const ACTIVITY_FILTERS: { key: ActivityKind; label: string }[] = [
@@ -126,6 +127,7 @@ export const ACTIVITY_FILTERS: { key: ActivityKind; label: string }[] = [
   { key: 'invitations', label: 'Invitaciones' },
   { key: 'types', label: 'Rubros' },
   { key: 'subscriptions', label: 'Suscripciones' },
+  { key: 'settings', label: 'Ajustes' },
 ];
 
 /** An action the server records but this panel does not know yet: shown plainly, never breaking the page. */

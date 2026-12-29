@@ -100,6 +100,8 @@ const MESSAGES: Record<string, string> = {
   agent_document_exists: 'Esa ficha sugerida ya está llena. Recarga la página y edítala.',
   agent_document_limit: 'Llegaste al máximo de fichas: borra una que no uses para crear otra.',
   agent_unavailable: 'Los ajustes del agente no están disponibles en este momento.',
+  ai_models_outdated: 'La lista de inteligencias artificiales cambió. Recarga la página.',
+  ai_model_key_missing: 'Esa inteligencia artificial no tiene clave. Agrégala primero en Railway.',
   stage_name_taken: 'Ya existe una etapa con ese nombre.',
   stage_in_use: 'Esa etapa todavía tiene contactos. Muévelos a otra antes de borrarla.',
 

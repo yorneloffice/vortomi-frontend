@@ -34,6 +34,7 @@ const YOU: Record<Activity['action'], { text: string; icon: IconName; tone: stri
   'subscription.exempted': { text: 'Exoneraste del pago a', icon: 'check', tone: 'blue' },
   'subscription.exemption_changed': { text: 'Cambiaste la exoneración de', icon: 'edit', tone: 'gray' },
   'subscription.exemption_removed': { text: 'Quitaste la exoneración de', icon: 'x', tone: 'amber' },
+  'ai_models.changed': { text: 'Cambiaste las inteligencias artificiales que responden', icon: 'sparkles', tone: 'blue' },
   'admin.invited': { text: 'Invitaste al staff a', icon: 'mail', tone: 'blue' },
   'admin.invitation_renewed': { text: 'Creaste un enlace nuevo para', icon: 'mail', tone: 'gray' },
   'admin.invitation_revoked': { text: 'Anulaste la invitación de', icon: 'x', tone: 'gray' },
