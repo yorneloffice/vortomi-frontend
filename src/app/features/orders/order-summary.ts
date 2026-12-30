@@ -4,7 +4,7 @@ import type { Order } from '../../shared/api/models';
 import { formatUsdCents, formatVes } from '../../shared/format/money';
 import { Pill } from '../../shared/ui/pill';
 import { OrderActions } from './order-actions';
-import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE, type OrderAction, lineCents, lineText, orderActions, orderTotalCents, toBs } from './orders.models';
+import { fulfillmentText, isPaymentToReview, needsLines, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, type OrderAction, lineCents, lineText, orderActions, orderTotalCents, toBs } from './orders.models';
 
 /**
  * One order as the team reads it: what, how much, delivery or pickup, payment and notes, and the
@@ -18,34 +18,45 @@ import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE, type OrderAction, lineCents, lin
     <div class="top">
       <b class="code">Pedido {{ o.code }}</b>
       <app-pill [tone]="tone[o.status]" [dot]="true">{{ statusLabel[o.status] }}</app-pill>
-      <span class="who">{{ o.customerName }}</span>
-    </div>
-    <ul class="lines">
-      @for (line of o.lines; track $index) {
-        <li><span>{{ lineText(line) }}</span><span>{{ usd(lineCents(line)) }}</span></li>
-      }
-      <li class="muted">
-        @if (o.fulfillment === 'pickup') {
-          <span>Retira en la tienda</span><span>—</span>
-        } @else {
-          <span>Delivery{{ o.zone ? ' · ' + o.zone : '' }}</span>
-          <span>{{ o.deliveryCents === null ? 'Por confirmar' : usd(o.deliveryCents) }}</span>
+      @if (toReview()) {
+        @if (o.lines.length) { <span class="who">Armado con lo que se habló en el chat</span> }
+      } @else {
+          <span class="who">{{ o.customerName }}</span>
         }
-      </li>
-      <li class="total"><span>Total</span><span>{{ usd(total()) }}@if (totalBs(); as bs) { <small>{{ bs }}</small> }</span></li>
-    </ul>
+      </div>
+      @if (missingLines()) {
+        <p class="missing"><app-pill tone="amber">Falta decir qué compró</app-pill></p>
+      } @else {
+      <ul class="lines">
+        @for (line of o.lines; track $index) {
+          <li><span>{{ lineText(line) }}</span><span>{{ usd(lineCents(line)) }}</span></li>
+        }
+        @if (o.fulfillment) {
+          <li class="muted"><span>{{ delivery() }}</span><span>{{ o.fulfillment === 'pickup' ? '—' : o.deliveryCents === null ? 'Por confirmar' : usd(o.deliveryCents) }}</span></li>
+        }
+        <li class="total"><span>Total</span><span>{{ usd(total()) }}@if (totalBs(); as bs) { <small>{{ bs }}</small> }</span></li>
+      </ul>
+    }
     @if (o.fulfillment === 'delivery' && o.deliveryCents === null) { <p class="warn">El costo del delivery no está en el total: confírmalo con el cliente.</p> }
-    <dl>
-      @if (o.address) { <dt>Dirección</dt><dd>{{ o.address }}</dd> }
-      <dt>Pago</dt><dd>{{ o.paymentMethod?.name ?? 'Sin método' }}</dd>
-      <dt>Comprobante</dt><dd>{{ receiptText() }}</dd>
-      @if (o.notes) { <dt>Notas</dt><dd>{{ o.notes }}</dd> }
-    </dl>
+    @if (!toReview()) {
+      <dl>
+        @if (o.address) { <dt>Dirección</dt><dd>{{ o.address }}</dd> }
+        <dt>Pago</dt><dd>{{ o.paymentMethod?.name ?? 'Sin método' }}</dd>
+        <dt>Comprobante</dt><dd>{{ receiptText() }}</dd>
+        @if (o.notes) { <dt>Notas</dt><dd>{{ o.notes }}</dd> }
+      </dl>
+    }
     <div class="actions">
-      @if (detailLink()) { <a class="btn btn--sm detail" [routerLink]="['/orders', o.id]"><span>Ver detalle</span></a> }
-      @for (b of actions(); track b.action) {
-        <button type="button" class="btn btn--sm" [class.btn--primary]="b.style === 'primary'" [class.btn--success]="b.style === 'success'"
-          [class.btn--ghost]="b.style === 'plain'" [disabled]="busy()" (click)="moved.emit(b.action)"><span>{{ b.label }}</span></button>
+      @if (toReview()) {
+        <button type="button" class="btn btn--sm btn--ghost" [disabled]="busy()" (click)="moved.emit('cancelled')"><span>No es un pago</span></button>
+        @if (o.lines.length) { <a class="btn btn--sm" [routerLink]="['/orders', o.id]" [queryParams]="{ edit: 1 }"><span>Corregir pedido</span></a> }
+        <a class="btn btn--sm btn--primary" [routerLink]="['/orders', o.id]"><span>Revisar pago</span></a>
+      } @else {
+        @if (detailLink()) { <a class="btn btn--sm detail" [routerLink]="['/orders', o.id]"><span>Ver detalle</span></a> }
+        @for (b of actions(); track b.action) {
+          <button type="button" class="btn btn--sm" [class.btn--primary]="b.style === 'primary'" [class.btn--success]="b.style === 'success'"
+            [class.btn--ghost]="b.style === 'plain'" [disabled]="busy()" (click)="moved.emit(b.action)"><span>{{ b.label }}</span></button>
+        }
       }
     </div>
   `,
@@ -63,6 +74,7 @@ import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE, type OrderAction, lineCents, lin
     dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; }
     dt { color: var(--color-text-muted); }
     dd { margin: 0; }
+    .missing { margin: 0; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
     .actions:empty { display: none; }
     .detail { margin-right: auto; }
@@ -81,7 +93,11 @@ export class OrderSummary {
   protected readonly lineText = lineText;
   protected readonly lineCents = lineCents;
   protected readonly tone = ORDER_STATUS_TONE;
-  protected readonly actions = computed(() => orderActions(this.order().status));
+  protected readonly actions = computed(() => orderActions(this.order()));
+  /** Opened by a payment: a person says what it is for and reviews it on its page. */
+  protected readonly toReview = computed(() => isPaymentToReview(this.order()));
+  protected readonly missingLines = computed(() => needsLines(this.order()));
+  protected readonly delivery = computed(() => fulfillmentText(this.order()));
   /** Its move is in progress (the confirmation dialog is open or the server is answering). */
   protected readonly busy = computed(() => this.mover.running().has(this.order().id));
   protected readonly receiptText = computed(() => {

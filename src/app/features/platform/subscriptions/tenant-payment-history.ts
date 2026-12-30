@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untr
 import type { PaymentHistory } from '../../../shared/api/subscriptions';
 import { formatUsdCents, formatVes } from '../../../shared/format/money';
 import { receiptCode } from '../../../shared/format/receipt-code';
+import { Skeleton } from '../../../shared/ui/skeleton';
 import { Toaster } from '../../../shared/ui/toaster';
 import { dayText } from './billing.rules';
 import { PlatformSubscriptions } from './platform-subscriptions';
@@ -12,8 +13,10 @@ import { PlatformSubscriptions } from './platform-subscriptions';
  */
 @Component({
   selector: 'app-tenant-payment-history',
+  imports: [Skeleton],
   template: `
     <!-- A company that never paid shows nothing here. -->
+    @if (loading()) { <app-skeleton kind="rows" [rows]="2" /> }
     @if (history(); as h) { @if (h.count) {
       <p class="total">Pagado en total<b>{{ money(h.totalCents) }} · {{ h.count }} {{ h.count === 1 ? 'pago' : 'pagos' }}</b></p>
       @if (h.items.length) {
@@ -52,6 +55,8 @@ export class TenantPaymentHistory {
   private readonly subscriptions = inject(PlatformSubscriptions);
   private readonly toaster = inject(Toaster);
   protected readonly history = signal<PaymentHistory | null>(null);
+  /** The first read only: reading again keeps what is on screen. */
+  protected readonly loading = signal(false);
 
   constructor() {
     effect(() => {
@@ -62,10 +67,13 @@ export class TenantPaymentHistory {
 
   /** Read again after a change on the page (a payment approved elsewhere shows on the next visit). */
   async load(tenantId = this.tenantId()): Promise<void> {
+    this.loading.set(this.history() === null);
     try {
       this.history.set(await this.subscriptions.history(tenantId));
     } catch {
       this.history.set(null);
+    } finally {
+      this.loading.set(false);
     }
   }
 

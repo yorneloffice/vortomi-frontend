@@ -84,6 +84,11 @@ export class InboxRemote {
     return this.api.delete(this.conversation(tenantId, conversationId, 'handoff'));
   }
 
+  /** «Registrar como pago»: opens an order to review with that photo, or gives it to the one waiting for a payment. */
+  registerPayment(tenantId: Id, conversationId: Id, messageId: Id): Promise<{ orderId: Id }> {
+    return this.api.post(this.conversation(tenantId, conversationId, `messages/${encodeURIComponent(messageId)}/payment`));
+  }
+
   setStatus(tenantId: Id, conversationId: Id, status: Conversation['status']): Promise<unknown> {
     return this.api.put(this.conversation(tenantId, conversationId, 'status'), { status });
   }

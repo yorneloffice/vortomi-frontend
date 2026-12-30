@@ -64,6 +64,12 @@
   &.small {
     height: 56px;
   }
+
+  // It could not be loaded: nothing is on its way any more.
+  &.still {
+    animation: none;
+    background: var(--color-surface-hover);
+  }
 }
 
 @keyframes shimmer {

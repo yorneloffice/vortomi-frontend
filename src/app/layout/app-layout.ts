@@ -2,9 +2,11 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { CompanyData } from '../core/company-data';
 import { CompanyLock } from '../core/company-lock';
 import { Session } from '../core/session';
 import { Workspace } from '../core/workspace';
+import { TeamAlerts } from '../features/alerts/team-alerts';
 import { InboxData } from '../features/inbox/inbox.data';
 import { InventoryData } from '../features/inventory/inventory.data';
 import { OrdersQueue } from '../features/orders/orders-queue';
@@ -12,6 +14,7 @@ import { SetupData } from '../features/setup/setup.data';
 import { SubscriptionData } from '../features/subscription/subscription.data';
 import { SubscriptionLock } from '../features/subscription/subscription-lock';
 import { Icon } from '../shared/ui/icon';
+import { Skeleton } from '../shared/ui/skeleton';
 import { type NavBadge, type NavItem, TENANT_NAV, WARNING_BADGES } from './nav';
 import { NoticeBar } from './notice-bar';
 import { SideMenu } from './side-menu';
@@ -32,7 +35,7 @@ interface Hint {
 /** Frame of the company panel (app.<domain>): sidebar on desktop, bottom bar on phones. */
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, NoticeBar, SubscriptionLock, TenantSwitcher, UsageMeter, UserMenu, ThemeToggle, BrandMark],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, NoticeBar, Skeleton, SubscriptionLock, TenantSwitcher, UsageMeter, UserMenu, ThemeToggle, BrandMark],
   templateUrl: './app-layout.html',
   styleUrl: './app-layout.scss',
 })
@@ -48,6 +51,9 @@ export class AppLayout {
   private readonly router = inject(Router);
   private readonly lock = inject(CompanyLock);
   private readonly sideMenu = inject(SideMenu);
+
+  /** Opening a company: its screens wait, instead of saying there is nothing yet. */
+  protected readonly company = inject(CompanyData).fetching;
 
   /** Folded to its icons (mockup web-61); phones have the bottom bar instead. */
   protected readonly collapsed = this.sideMenu.collapsed;
@@ -71,6 +77,8 @@ export class AppLayout {
   protected readonly lockedHere = computed(() => this.locked() && !this.isOpenWhileLocked(this.url()));
 
   constructor() {
+    // Rings for the team from any screen of the panel.
+    inject(TeamAlerts);
     // A company's admin who never did nor skipped the welcome gets it before the panel.
     effect(() => {
       if (this.setup.needsWelcome()) untracked(() => void this.router.navigateByUrl('/welcome'));
@@ -93,6 +101,11 @@ export class AppLayout {
     outOfStock: this.inventory.items().filter((i) => i.status === 'out').length,
     subscription: this.subscription.badge(),
   }));
+
+  protected retryCompany(): void {
+    const tenantId = this.session.tenant()?.id;
+    if (tenantId) this.session.switchTenant(tenantId);
+  }
 
   protected toggleMenu(): void {
     this.hint.set(null);

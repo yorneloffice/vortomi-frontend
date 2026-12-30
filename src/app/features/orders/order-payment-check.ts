@@ -26,21 +26,16 @@ import { OrdersRemote } from './orders-remote';
       </div>
       <div class="field">
         <label for="received-amount">Monto recibido ({{ currencyLabel() }})</label>
-        <input id="received-amount" class="input" inputmode="decimal" autocomplete="off" [placeholder]="expectedText() ?? 'Ej. 1.250,00'"
+        <input id="received-amount" class="input" inputmode="decimal" autocomplete="off" [placeholder]="expectedText() ?? 'Lo que viste llegar a la cuenta'"
           [value]="amount()" (input)="amount.set(value($event))" (keydown.enter)="save()" />
-        <p class="field-hint" [class.bad]="amountBad() || short()">
-          @if (amountBad()) { Escribe solo el número, por ejemplo 1.250,50. }
-          @else if (short()) { Llegó menos de lo que cuesta el pedido. }
-          @else if (expectedText(); as expected) { Debe llegar {{ expected }}. }
-          @else { Lo que viste llegar a la cuenta. }
-        </p>
+        @if (amountHint(); as hint) { <p class="field-hint" [class.bad]="amountBad() || short()">{{ hint }}</p> }
       </div>
     </div>
     <button type="button" class="btn" [disabled]="saving() || !changed() || referenceBad() || amountBad()" [attr.aria-busy]="saving()" (click)="save()"><app-icon name="check" /><span>Guardar</span></button>
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: 10px; }
-    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .fields { display: flex; flex-direction: column; gap: 14px; }
     .field-hint.bad { color: var(--color-warning-text); }
     .btn { align-self: flex-start; }
   `,
@@ -57,12 +52,14 @@ export class OrderPaymentCheck {
   protected readonly amount = signal('');
   protected readonly saving = signal(false);
 
-  private readonly currency = computed(() => this.order().paymentMethod?.currency ?? 'USD');
+  private readonly currency = computed(() => this.order().currency);
   protected readonly currencyLabel = computed(() => ({ VES: 'Bs', USD: '$', EUR: '€' })[this.currency()]);
   protected readonly expectedText = computed(() => {
     const expected = this.order().expectedAmount;
     return expected === null ? null : formatAmount(Number(expected), this.currency());
   });
+  private readonly storedReference = computed(() => this.order().paymentReference ?? '');
+  private readonly storedAmount = computed(() => this.order().receivedAmount ?? '');
   private readonly typedReference = computed(() => normalizeReference(this.reference()));
   /** What the server will store, or null when the text is not an amount. */
   private readonly typedAmount = computed(() => (this.amount().trim() ? parseAmount(this.amount()) : ''));
@@ -74,16 +71,24 @@ export class OrderPaymentCheck {
     const typed = this.typedAmount();
     return !!expected && !!typed && Number(expected) - Number(typed) > Number(expected) * 0.005;
   });
+  /** Without anything to compare with, the field itself says what to write. */
+  protected readonly amountHint = computed(() => {
+    if (this.amountBad()) return 'Escribe solo el número, por ejemplo 1.250,50.';
+    if (this.short()) return 'Llegó menos de lo que cuesta el pedido.';
+    const expected = this.expectedText();
+    return expected ? `Debe llegar ${expected}.` : null;
+  });
   protected readonly changed = computed(
-    () => this.typedReference() !== (this.order().paymentReference ?? '') || (this.typedAmount() ?? '') !== (this.order().receivedAmount ?? ''),
+    () => this.typedReference() !== this.storedReference() || (this.typedAmount() ?? '') !== this.storedAmount(),
   );
 
   constructor() {
-    // What the server has, whenever the order reloads.
+    // What the server has, when it changes there: the order reloads now and then, and that must not
+    // erase what someone is typing.
+    effect(() => this.reference.set(this.storedReference()));
     effect(() => {
-      const o = this.order();
-      this.reference.set(o.paymentReference ?? '');
-      this.amount.set(o.receivedAmount ? formatAmount(Number(o.receivedAmount), this.currency()).replace(/\s?(Bs|\$|€)$/, '') : '');
+      const received = this.storedAmount();
+      this.amount.set(received ? formatAmount(Number(received), this.currency()).replace(/\s?(Bs|\$|€)$/, '') : '');
     });
   }
 
@@ -91,17 +96,21 @@ export class OrderPaymentCheck {
     return (event.target as HTMLInputElement).value;
   }
 
-  protected async save(): Promise<void> {
+  /** True when nothing typed is left without saving. */
+  async save(): Promise<boolean> {
+    if (!this.changed()) return true;
     const tenantId = this.session.tenant()?.id;
     const receivedAmount = this.typedAmount();
-    if (!tenantId || this.saving() || !this.changed() || this.referenceBad() || receivedAmount === null) return;
+    if (!tenantId || this.saving() || this.referenceBad() || receivedAmount === null) return false;
     this.saving.set(true);
     try {
       await this.remote.setPayment(tenantId, this.order().id, { reference: this.typedReference(), receivedAmount });
       this.toaster.show('Pago anotado');
       this.saved.emit();
+      return true;
     } catch (error) {
       this.toaster.show(toApiFailure(error).message, 'info');
+      return false;
     } finally {
       this.saving.set(false);
     }

@@ -256,10 +256,16 @@
   margin: 0;
   padding: 8px 16px;
   font-size: 13px;
-  background: color-mix(in srgb, var(--color-warning) 12%, var(--color-surface));
-  color: var(--color-warning);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
   border-bottom: 1px solid var(--color-border);
   --icon-size: 16px;
+}
+
+// Under a photo of the customer, on its side.
+.register {
+  align-self: flex-start;
+  margin-top: -4px;
 }
 
 // The owner is answering from the WhatsApp Business app: WhatsApp's green, not a warning.

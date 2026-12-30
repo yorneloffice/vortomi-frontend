@@ -1,4 +1,4 @@
-import { Injectable, computed } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { filter, firstValueFrom } from 'rxjs';
 import type { MessageTemplate, PipelineStage, QuickReply, Tag, TenantSettings } from '../shared/api/models';
@@ -19,6 +19,9 @@ export class CompanyData {
 
   readonly ready = computed(() => allLoaded(this.tags, this.stages, this.quickReplies, this.templates, this.settings));
 
-  /** Resolves once every table is loaded; guards wait on it before deciding. */
-  readonly loaded: Promise<void> = firstValueFrom(toObservable(this.ready).pipe(filter(Boolean))).then(() => undefined);
+  /** 'api' mode: whether the active company's rows are on their way or could not be read (core/remote sets it). */
+  readonly fetching = signal<'loading' | 'failed' | null>(null);
+
+  /** Resolves once every table is loaded, or could not be; guards wait on it before deciding. */
+  readonly loaded: Promise<void> = firstValueFrom(toObservable(computed(() => this.ready() || this.fetching() === 'failed')).pipe(filter(Boolean))).then(() => undefined);
 }

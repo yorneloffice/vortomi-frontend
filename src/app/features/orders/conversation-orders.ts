@@ -21,7 +21,7 @@ import { OrdersRemote } from './orders-remote';
   `,
   host: { '[class.none]': '!open().length' },
   styles: `
-    :host { display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 0; max-height: 45vh; overflow-y: auto; }
+    :host { display: flex; flex-direction: column; gap: 8px; padding: 10px 16px; max-height: 45vh; overflow-y: auto; }
     :host(.none) { display: none; }
     .order { padding: 12px 14px; border: 1px solid var(--color-primary-soft); background: var(--color-primary-softer); }
   `,

@@ -37,12 +37,12 @@ import { PlatformAiModels } from './platform-ai-models';
         <button type="button" class="btn btn--primary" [disabled]="!dirty() || saving()" [attr.aria-busy]="saving()" (click)="save()"><span>Guardar cambios</span></button>
       </footer>
     } @else {
-      <section class="card box"><app-skeleton kind="rows" [rows]="3" /></section>
+      @for (n of [1, 2, 3]; track n) { <section class="card box"><app-skeleton kind="list" [rows]="1" /></section> }
     }
     @if (testing(); as model) { <app-ai-model-test-dialog [model]="model" (tested)="refresh()" (closed)="testing.set(null)" /> }
   `,
   styles: `
-    :host { display: flex; flex-direction: column; gap: 14px; max-width: 860px; }
+    :host { display: flex; flex-direction: column; gap: 14px; }
     .form-alert { align-items: center; }
     .grow { flex: 1; }
     .box { padding: 16px; }

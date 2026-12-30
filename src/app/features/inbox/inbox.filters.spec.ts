@@ -73,7 +73,7 @@ describe('visibleTo', () => {
 describe('applyFilters', () => {
   const items = [
     item('old', { lastMessageAt: '2026-10-08T09:00:00-04:00', assigneeIds: ['usr_me'] }),
-    item('new', { lastMessageAt: '2026-10-09T09:00:00-04:00' }, { name: 'José Gutiérrez', tagIds: ['tag_vip'] }),
+    item('new', { lastMessageAt: '2026-10-09T09:00:00-04:00', waiting: { kind: 'payment', since: '2026-10-09T09:00:00-04:00', answered: false } }, { name: 'José Gutiérrez', tagIds: ['tag_vip'] }),
     item('done', { status: 'resolved', assigneeIds: ['usr_me'] }),
   ];
 
@@ -86,6 +86,10 @@ describe('applyFilters', () => {
     expect(mine.map((i) => i.conversation.id)).toEqual(['old']);
   });
 
+  it('leaves in «Por atender» only what waits for a person', () => {
+    expect(applyFilters(items, { ...EMPTY_FILTERS, view: 'waiting' }, 'usr_me').map((i) => i.conversation.id)).toEqual(['new']);
+  });
+
   it('searches ignoring accents and case', () => {
     const found = applyFilters(items, { ...EMPTY_FILTERS, search: 'jose gutierrez' }, 'usr_me');
     expect(found.map((i) => i.conversation.id)).toEqual(['new']);
@@ -96,6 +100,6 @@ describe('applyFilters', () => {
   });
 
   it('counts each view', () => {
-    expect(countByView(items, 'usr_me')).toEqual({ mine: 1, unassigned: 1, all: 3 });
+    expect(countByView(items, 'usr_me')).toEqual({ waiting: 1, mine: 1, all: 3 });
   });
 });

@@ -1,6 +1,6 @@
 <div class="toolbar">
   <div class="segmented" role="tablist" aria-label="Vista de la bandeja">
-    @for (view of views(); track view.id) {
+    @for (view of views; track view.id) {
       <button type="button" role="tab" [class.on]="filters().view === view.id" [attr.aria-selected]="filters().view === view.id"
         (click)="setView(view.id)">
         {{ view.label }} · {{ counts()[view.id] }}
@@ -38,11 +38,15 @@
                 @for (id of conversation.assigneeIds.slice(0, 3); track id) { <app-avatar size="sm" [name]="userName(id)" [seed]="id" /> }
                 @if (conversation.assigneeIds.length > 3) { <span class="more">+{{ conversation.assigneeIds.length - 3 }}</span> }
               </span>
-            } @else {
-              <app-pill tone="amber" [dot]="true">Sin asignar</app-pill>
             }
-            @if (conversation.handoffReason && conversation.status === 'open') {
-              <app-pill tone="amber">{{ handoffLabel[conversation.handoffReason] }}</app-pill>
+            @if (conversation.status === 'open') {
+              @if (conversation.waiting?.kind === 'payment') {
+                <app-pill tone="blue" [dot]="true">Mandó un pago</app-pill>
+              } @else if (conversation.handoffReason; as reason) {
+                <app-pill tone="amber" [dot]="true">{{ handoffLabel[reason] }}</app-pill>
+              } @else if (conversation.waiting) {
+                <app-pill tone="amber" [dot]="true">Sin responder</app-pill>
+              }
             }
             @if (conversation.unreadCount) {
               <span class="badge" [attr.aria-label]="conversation.unreadCount + ' sin leer'">{{ conversation.unreadCount }}</span>
@@ -52,6 +56,6 @@
       </a>
     </li>
   } @empty {
-    <li class="empty-state">No hay conversaciones con estos filtros.</li>
+    <li class="empty-state">{{ filters().view === 'waiting' ? 'Nada por atender. Cuando un cliente necesite a una persona, aparece aquí.' : 'No hay conversaciones con estos filtros.' }}</li>
   }
 </ul>

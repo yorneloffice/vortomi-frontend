@@ -49,6 +49,13 @@
   <app-notice-bar />
   @if (lockedHere()) {
     <app-subscription-lock [admin]="admin()" />
+  } @else if (company() === 'loading') {
+    <div class="opening"><app-skeleton kind="detail" [rows]="5" /></div>
+  } @else if (company() === 'failed') {
+    <div class="opening">
+      <div class="form-alert" role="alert"><app-icon name="alert" /><span>No pudimos cargar los datos de tu empresa.</span>
+        <button type="button" class="btn btn--sm" (click)="retryCompany()"><span>Reintentar</span></button></div>
+    </div>
   } @else {
     <router-outlet />
   }

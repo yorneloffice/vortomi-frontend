@@ -74,7 +74,8 @@ const HIGHLIGHT_MS = 2500;
     .note { margin-bottom: 16px; }
     .form-alert { align-items: center; }
     .grow { flex: 1; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; align-items: start; }
+    /* Every card as tall as the tallest one, whatever its row. */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
     app-plan-card { transition: box-shadow 0.2s; }
     app-plan-card.saved { box-shadow: 0 0 0 3px var(--color-success); }
     .state { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--color-text-muted); }

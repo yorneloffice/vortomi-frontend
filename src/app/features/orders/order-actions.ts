@@ -5,7 +5,7 @@ import type { Id, Order } from '../../shared/api/models';
 import { formatNumber } from '../inventory/sale-units';
 import { Confirm, type ConfirmRequest } from '../../shared/ui/confirm';
 import { Toaster } from '../../shared/ui/toaster';
-import type { OrderAction } from './orders.models';
+import { type OrderAction, isPaymentToReview } from './orders.models';
 import { OrdersRemote, type SaleOutcome } from './orders-remote';
 
 const DONE_TOAST: Record<OrderAction, string> = {
@@ -51,7 +51,7 @@ export class OrderActions {
     } finally {
       this.mark(order.id, false);
     }
-    this.toaster.show(`Pedido ${order.code} ${DONE_TOAST[action]}`);
+    this.toaster.show(action === 'cancelled' && isPaymentToReview(order) ? 'Listo: no era un pago.' : `Pedido ${order.code} ${DONE_TOAST[action]}`);
     const short = outcome?.stockShortfalls ?? [];
     if (short.length) {
       const list = short.map((s) => `${s.name} (faltaron ${formatNumber(s.missing)})`).join(', ');
@@ -71,6 +71,15 @@ export class OrderActions {
 
   private question(order: Order, action: OrderAction): Omit<ConfirmRequest, 'action'> {
     const first = order.customerName.trim().split(/\s+/)[0];
+    if (action === 'cancelled' && isPaymentToReview(order)) {
+      return {
+        title: '¿No es un pago?',
+        message: `El pedido ${order.code} se cancela y la foto queda en el chat. A ${first} no se le envía ningún mensaje, y el agente vuelve a responderle si no tiene otro pedido.`,
+        confirmLabel: 'No es un pago',
+        cancelLabel: 'Volver',
+        danger: true,
+      };
+    }
     switch (action) {
       case 'confirm':
         return {

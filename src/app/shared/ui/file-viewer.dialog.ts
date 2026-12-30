@@ -17,7 +17,7 @@ import { Icon } from './icon';
         @if (failed()) {
           <p class="empty"><app-icon name="alert" />No pudimos abrir el archivo.</p>
         } @else if (!url()) {
-          <p class="empty">Cargando…</p>
+          <span class="sk page" role="status" aria-label="Cargando el archivo"></span>
         } @else if (isPdf()) {
           <iframe [src]="safeUrl()" [title]="title()"></iframe>
         } @else {
@@ -36,6 +36,7 @@ import { Icon } from './icon';
       background: var(--color-surface-hover); overflow: auto; }
     img { display: block; max-width: 100%; max-height: calc(100dvh - 260px); object-fit: contain; }
     iframe { width: 100%; height: calc(100dvh - 260px); border: 0; background: #fff; }
+    .page { width: 100%; height: 280px; }
     .empty { display: flex; align-items: center; gap: 8px; color: var(--color-text-muted); font-size: 14px; }
   `,
 })

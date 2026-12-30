@@ -7,6 +7,7 @@ import { formatUsdCents } from '../../../shared/format/money';
 import { Dialog } from '../../../shared/ui/dialog';
 import { Icon } from '../../../shared/ui/icon';
 import { Pill } from '../../../shared/ui/pill';
+import { Skeleton } from '../../../shared/ui/skeleton';
 import { Toaster } from '../../../shared/ui/toaster';
 import { AssignPlanDialog } from './assign-plan.dialog';
 import { addDays, dayText, exemptionReasonLabel, freePlanLine, stateLabel } from './billing.rules';
@@ -22,7 +23,7 @@ import { TenantPaymentHistory } from './tenant-payment-history';
  */
 @Component({
   selector: 'app-tenant-subscription-box',
-  imports: [AssignPlanDialog, Dialog, ExemptCompanyDialog, Icon, Pill, RouterLink, TenantPaymentHistory],
+  imports: [AssignPlanDialog, Dialog, ExemptCompanyDialog, Icon, Pill, RouterLink, Skeleton, TenantPaymentHistory],
   template: `
     <h2>Suscripción<span class="spacer"></span>
       @if (loaded() && !failed()) {
@@ -33,7 +34,7 @@ import { TenantPaymentHistory } from './tenant-payment-history';
     @if (failed()) {
       <p class="muted">No pudimos leer su suscripción. <button type="button" class="link" (click)="load()">Reintentar</button></p>
     } @else if (!loaded()) {
-      <p class="muted">Cargando…</p>
+      <app-skeleton kind="rows" [rows]="4" />
     } @else if (exemption(); as e) {
       <dl class="kv">
         <dt>Motivo</dt><dd>{{ reasonLabel(e) }}</dd>

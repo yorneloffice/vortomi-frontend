@@ -1,6 +1,6 @@
 <header class="page-top">
   <h1>Pipeline</h1>
-  <span class="sub">{{ boardTotal() }} en oportunidades abiertas</span>
+  <span class="sub">@if (loading()) { Oportunidades abiertas } @else { {{ boardTotal() }} en oportunidades abiertas }</span>
   <span class="spacer"></span>
   <label class="search">
     <app-icon name="search" />

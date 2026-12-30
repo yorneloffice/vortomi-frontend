@@ -40,8 +40,29 @@
       }
     } catch (e) {}
   </script>
+
+  <!-- The start-up screen: seen while the panel's code arrives and the session is checked, so the page is
+       never blank. Styled here because the panel's own styles are still on their way (colors of _tokens.scss). -->
+  <style>
+    #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 22px; background: #f9fafb; }
+    #boot img { width: 60px; height: 60px; }
+    #boot i { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #e5e7eb; border-top-color: #3d5bff; animation: boot-spin 0.8s linear infinite; }
+    .dark #boot { background: #111827; }
+    .dark #boot i { border-color: #374151; border-top-color: #3d5bff; }
+    /* Only after 15 seconds: a very slow connection, or code that never arrived. */
+    #boot p { font: 14px/1.5 system-ui, sans-serif; color: #4b5563; text-align: center; visibility: hidden; animation: boot-late 0s 15s forwards; }
+    .dark #boot p { color: #d1d5db; }
+    #boot button { border: 0; background: none; padding: 4px; font: inherit; font-weight: 600; color: #3d5bff; cursor: pointer; text-decoration: underline; }
+    .dark #boot button { color: #a5b4fc; }
+    @keyframes boot-late { to { visibility: visible; } }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #boot i { animation-duration: 2s; } }
+  </style>
 </head>
 <body>
   <app-root></app-root>
+  <!-- core/boot-screen.ts removes it once the first screen is on. -->
+  <div id="boot" role="status" aria-label="Cargando"><img src="brand/isotipo.svg" alt=""><i></i>
+    <p>Está tardando más de lo normal. <button type="button" onclick="location.reload()">Recargar</button></p></div>
 </body>
 </html>

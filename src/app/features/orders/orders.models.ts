@@ -20,6 +20,12 @@ export const ORDER_STATUS_TONE: Record<OrderStatus, Tone> = {
 /** Still in someone's hands: shown on the chat's order card. */
 export const isOpenOrder = (order: Order) => order.status !== 'done' && order.status !== 'cancelled';
 
+/** Opened by a payment of the chat that nobody confirmed yet: what was bought can still be written. */
+export const isPaymentToReview = (order: Order) => order.origin === 'payment' && (order.status === 'payment_review' || order.status === 'awaiting_payment');
+
+/** Nobody knows yet what was bought: it cannot be confirmed. */
+export const needsLines = (order: Order) => order.origin === 'payment' && !order.lines.length;
+
 /** What a person can do with an order: confirm it (the customer is told), complete it or cancel it. */
 export type OrderAction = 'confirm' | 'done' | 'cancelled';
 
@@ -30,8 +36,14 @@ export interface OrderActionButton {
 }
 
 /** The buttons of each status, the main one first. */
-export function orderActions(status: OrderStatus): OrderActionButton[] {
-  switch (status) {
+export function orderActions(order: Order): OrderActionButton[] {
+  if (isPaymentToReview(order)) {
+    return [
+      { action: 'confirm', label: 'Confirmar pago', style: 'primary' },
+      { action: 'cancelled', label: 'No es un pago', style: 'plain' },
+    ];
+  }
+  switch (order.status) {
     case 'awaiting_payment':
     case 'payment_review':
       return [
@@ -60,6 +72,12 @@ export const orderTotalCents = (order: Order) => order.subtotalCents + (order.de
 
 /** Bolívares at the rate the order was priced with; null when it had none. */
 export const toBs = (cents: number, bsPerUsd: string | null) => (bsPerUsd ? (cents / 100) * Number(bsPerUsd) : null);
+
+/** How it is handed over: "Retira en la tienda", "Delivery · Centro"; empty while nobody agreed it. */
+export function fulfillmentText({ fulfillment, zone }: Order): string {
+  if (fulfillment === null) return '';
+  return fulfillment === 'pickup' ? 'Retira en la tienda' : `Delivery${zone ? ` · ${zone}` : ''}`;
+}
 
 /** "000 123 456" → "000123456": as the server keeps it (without spaces, in capitals). */
 export const normalizeReference = (text: string) => text.replace(/\s+/g, '').toUpperCase();

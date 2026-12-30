@@ -77,7 +77,6 @@ const LIST_QUERY = { tab: 'plans' };
     .crumbs a:hover { color: var(--color-primary-text); }
     .crumbs span { color: var(--color-text); font-weight: 500; }
     h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 16px; }
-    .box { max-width: 640px; }
     .switch-row { display: flex; align-items: center; gap: 16px; cursor: pointer; }
     .switch-row span { flex: 1; }
     .switch-row b { display: block; font-size: 15.5px; font-weight: 600; }

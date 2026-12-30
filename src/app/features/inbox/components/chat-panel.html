@@ -49,7 +49,9 @@
   }
 }
 @if (conversation().handoffReason; as reason) {
-  @if (reason === 'order_placed') {
+  @if (reason === 'payment_received') {
+    <p class="handoff" role="status"><app-icon name="dollar" />{{ customerFirstName() }} mandó un pago. Revísalo y respóndele: el agente espera por ti en este chat.</p>
+  } @else if (reason === 'order_placed') {
     <p class="handoff" role="status"><app-icon name="alert" />Pedido en curso: el agente solo le dice al cliente cómo va su pedido; cualquier otra cosa te la pasa. Vuelve a vender cuando completes o canceles el pedido.</p>
   } @else if (reason === 'catalog_unavailable') {
     <p class="handoff" role="status"><app-icon name="alert" />No se pudo leer el catálogo de la empresa, así que el agente no dio precios. Al cliente solo se le dijo «¡Enseguida te confirmamos, danos un momento!»: respóndele tú. El agente no vuelve a responder aquí hasta que resuelvas la conversación o la devuelvas al agente.</p>
@@ -58,7 +60,7 @@
   }
 }
 
-<app-conversation-orders [conversationId]="conversation().id" [version]="conversation().lastMessageAt + (conversation().handoffReason ?? '')" />
+<app-conversation-orders [conversationId]="conversation().id" [version]="ordersVersion()" />
 
 <div class="thread">
   @if (channel()?.statusReason !== 'removed') {
@@ -96,6 +98,10 @@
           }
           @case ('message') {
             <app-message-bubble [message]="entry.message" [author]="authorOf(entry.message)" [timezone]="timezone()" [contactName]="contact().name" />
+            @if (canBePayment(entry.message)) {
+              <button type="button" class="btn btn--sm register" [disabled]="registering() !== null" [attr.aria-busy]="registering() === entry.message.id"
+                (click)="registerPayment(entry.message)"><app-icon name="dollar" /><span>Registrar como pago</span></button>
+            }
           }
         }
       }

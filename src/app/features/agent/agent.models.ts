@@ -36,4 +36,5 @@ export const HANDOFF_LABEL: Record<HandoffReason, string> = {
   media_received: 'Mandó un archivo',
   // «Ajustes → Agente → Quién atiende»: the company chose a person for that topic.
   topic_for_team: 'Tema que atiende tu equipo',
+  payment_received: 'Mandó un pago',
 };

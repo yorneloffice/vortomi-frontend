@@ -25,6 +25,7 @@ describe('server -> panel mappers', () => {
       contactId: 'k-1',
       assigneeIds: [],
       handoffReason: null,
+      waiting: null,
       agentPausedUntil: null,
       agentPausedByUserId: null,
       status: 'open',

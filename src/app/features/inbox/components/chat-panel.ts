@@ -1,9 +1,9 @@
-import { Component, ElementRef, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Clock } from '../../../core/clock';
 import { Session } from '../../../core/session';
 import { Workspace } from '../../../core/workspace';
-import type { Message, MessageTemplate } from '../../../shared/api/models';
+import type { Id, Message, MessageTemplate } from '../../../shared/api/models';
 import { calendarDay, formatDayLabel, formatTime } from '../../../shared/format/date-time';
 import { Avatar } from '../../../shared/ui/avatar';
 import { Icon } from '../../../shared/ui/icon';
@@ -94,6 +94,12 @@ export class ChatPanel {
   /** First read of this conversation's messages: a skeleton instead of an empty chat. */
   protected readonly loadingTimeline = computed(() => this.data.timelineLoading() === this.conversation().id && !this.groups().length);
 
+  protected readonly customerFirstName = computed(() => this.contact().name.trim().split(/\s+/)[0] ?? '');
+  /** The order card reads again when the conversation moves or the company changes something (what was bought is found a moment later). */
+  protected readonly ordersVersion = computed(() => `${this.conversation().lastMessageAt} ${this.conversation().handoffReason ?? ''} ${this.data.synced()}`);
+  /** The message being registered as a payment. */
+  protected readonly registering = signal<Id | null>(null);
+
   protected readonly window = computed(() =>
     getServiceWindow(this.conversation().serviceWindowExpiresAt, this.clock.now()),
   );
@@ -142,6 +148,7 @@ export class ChatPanel {
 
   /** The person is at (or near) the latest message; false while they read older ones. */
   private atBottom = true;
+  private lastTop = 0;
   private shownConversationId: string | null = null;
 
   constructor() {
@@ -152,15 +159,36 @@ export class ChatPanel {
       const id = this.conversation().id;
       const element = this.scroller()?.nativeElement;
       if (!element) return;
-      if (id !== this.shownConversationId || this.atBottom) element.scrollTop = element.scrollHeight;
+      if (id !== this.shownConversationId) this.atBottom = true;
+      if (this.atBottom) element.scrollTop = element.scrollHeight;
       // Scrolling to the bottom fires (scroll), which marks atBottom again.
       this.shownConversationId = id;
+    });
+    // The order card or a photo arrives a moment later and takes room: the latest message stays in view.
+    effect((onCleanup) => {
+      const element = this.scroller()?.nativeElement;
+      if (!element || typeof ResizeObserver === 'undefined') return;
+      const stay = () => {
+        if (this.atBottom) element.scrollTop = element.scrollHeight;
+      };
+      const resized = new ResizeObserver(stay);
+      resized.observe(element);
+      // Capture: a photo's load does not bubble.
+      element.addEventListener('load', stay, true);
+      onCleanup(() => {
+        resized.disconnect();
+        element.removeEventListener('load', stay, true);
+      });
     });
   }
 
   protected onScroll(): void {
     const element = this.scroller()?.nativeElement;
-    if (element) this.atBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
+    if (!element) return;
+    // Only going up leaves the end: a photo that loads makes the chat taller without anyone moving it.
+    if (element.scrollHeight - element.scrollTop - element.clientHeight < 80) this.atBottom = true;
+    else if (element.scrollTop < this.lastTop) this.atBottom = false;
+    this.lastTop = element.scrollTop;
   }
 
   protected userName(id: string | null): string {
@@ -216,6 +244,21 @@ export class ChatPanel {
       await this.data.toggleResolved(this.conversation().id);
     } finally {
       this.resolving.set(false);
+    }
+  }
+
+  /** A photo or document of the customer that is not yet the receipt of an order: a person may say it is. */
+  protected canBePayment({ direction, media, isPayment }: Message): boolean {
+    return direction === 'inbound' && !isPayment && (media?.kind === 'image' || media?.kind === 'document') && this.workspace.sells();
+  }
+
+  protected async registerPayment(message: Message): Promise<void> {
+    if (this.registering()) return;
+    this.registering.set(message.id);
+    try {
+      await this.data.registerPayment(this.conversation().id, message.id);
+    } finally {
+      this.registering.set(null);
     }
   }
 

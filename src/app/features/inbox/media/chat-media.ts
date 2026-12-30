@@ -28,7 +28,7 @@ const ICON: Record<ChatMedia['kind'], IconName> = { image: 'image', audio: 'phon
                 <img [src]="src" alt="Foto enviada en la conversación" />
                 <span class="zoom">Ver grande</span>
               } @else {
-                <span class="skel">{{ failed() ? 'No se pudo cargar la foto' : 'Cargando foto…' }}</span>
+                <span class="skel" [class.still]="failed()" [attr.aria-label]="failed() ? null : 'Cargando la foto'">{{ failed() ? 'No se pudo cargar la foto' : '' }}</span>
               }
             </button>
           }
@@ -36,7 +36,7 @@ const ICON: Record<ChatMedia['kind'], IconName> = { image: 'image', audio: 'phon
             @if (thumb(); as src) {
               <img class="sticker" [src]="src" alt="Sticker" />
             } @else {
-              <span class="skel small">{{ failed() ? 'Sticker' : 'Cargando…' }}</span>
+              <span class="skel small" [class.still]="failed()" [attr.aria-label]="failed() ? null : 'Cargando el sticker'">{{ failed() ? 'Sticker' : '' }}</span>
             }
           }
           @case ('audio') {

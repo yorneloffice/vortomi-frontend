@@ -1,6 +1,6 @@
 <div class="sec-title">
   <h2>Equipo</h2>
-  <span class="muted sm">{{ people() }} {{ people() === 1 ? 'persona' : 'personas' }}</span>
+  <span class="muted sm" [hidden]="!loaded()">{{ people() }} {{ people() === 1 ? 'persona' : 'personas' }}</span>
   <span class="spacer"></span>
   @if (session.isTenantAdmin()) {
     <button type="button" class="btn btn--primary" (click)="inviting.set(true)">

@@ -14,6 +14,7 @@ import { InboxRealtime } from './inbox-realtime';
 import { InboxRemote, type StartRequest } from './inbox-remote';
 import { fillTemplate, normalizePhone } from './start-conversation.rules';
 import { type InboxItem, visibleTo } from './inbox.filters';
+import { sampleWaiting } from './waiting.sample';
 
 export type TimelineEntry =
   | { kind: 'message'; at: IsoDate; message: Message }
@@ -107,7 +108,8 @@ export class InboxData {
     const contacts = this.contacts.byId();
     const joined = this.conversations().flatMap((conversation) => {
       const contact = contacts.get(conversation.contactId);
-      return contact ? [{ conversation, contact }] : [];
+      // The demo has no server to say what waits for a person.
+      return contact ? [{ conversation: this.remote ? conversation : { ...conversation, waiting: sampleWaiting(conversation) }, contact }] : [];
     });
     return visibleTo(joined, this.session.membership(), this.session.user()?.id ?? null);
   });
@@ -290,6 +292,18 @@ export class InboxData {
   resumeAgent(conversationId: Id): Promise<void> {
     if (this.remote) return this.run((remote, tenantId) => remote.resumeAgent(tenantId, conversationId), conversationId);
     this.conversationTable.patch(conversationId, { handoffReason: null, agentPausedUntil: null, agentPausedByUserId: null });
+    return Promise.resolve();
+  }
+
+  /** «Registrar como pago»: a photo of the customer becomes the receipt of an order to review. */
+  registerPayment(conversationId: Id, messageId: Id): Promise<void> {
+    if (this.remote) {
+      return this.run(async (remote, tenantId) => {
+        await remote.registerPayment(tenantId, conversationId, messageId);
+        this.toaster.show('Pago registrado. El pedido quedó arriba del chat.');
+      }, conversationId);
+    }
+    this.messageTable.patch(messageId, { isPayment: true });
     return Promise.resolve();
   }
 

@@ -29,7 +29,8 @@ import { Icon } from '../../../shared/ui/icon';
     :host(.off) .body { opacity: 0.55; }
     .top { display: flex; align-items: center; gap: 8px; min-height: 24px; }
     .name { font-size: 16px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .body { display: flex; flex-direction: column; gap: 8px; }
+    /* Takes what is left: in a taller card the actions stay at the bottom. */
+    .body { flex: 1; display: flex; flex-direction: column; gap: 8px; }
     .price { font-size: 26px; font-weight: 700; line-height: 1.2; }
     .price small { font-size: 13px; font-weight: 500; color: var(--color-text-muted); }
     .desc { font-size: 13.5px; color: var(--color-text-2); line-height: 1.45; }

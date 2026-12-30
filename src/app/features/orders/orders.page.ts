@@ -12,7 +12,7 @@ import { Pill } from '../../shared/ui/pill';
 import { type MenuOption, SelectMenu, normalize } from '../../shared/ui/select-menu';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { OrderActions } from './order-actions';
-import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE, type OrderAction, lineText, orderTotalCents, toBs } from './orders.models';
+import { fulfillmentText, isPaymentToReview, needsLines, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, type OrderAction, lineText, orderTotalCents, toBs } from './orders.models';
 import { OrdersRemote } from './orders-remote';
 
 type View = OrderStatus | 'all';
@@ -42,7 +42,7 @@ const NO_METHOD = 'none';
     <header class="page-top">
       <div>
         <h1>Pedidos</h1>
-        <span class="sub">Los que arma el agente con tus clientes.</span>
+        <span class="sub">Los que arma el agente y los que nacen de un pago del chat.</span>
       </div>
       <a class="btn close-link" routerLink="/orders/close"><app-icon name="calendar" /><span>Cierre del día</span></a>
     </header>
@@ -96,12 +96,16 @@ const NO_METHOD = 'none';
                       <td>
                         <div class="who">
                           <app-avatar [name]="o.customerName" [seed]="o.conversationId" />
-                          <div><span>{{ o.customerName }}</span><small>{{ fulfillment(o) }}</small></div>
+                          <div><span>{{ o.customerName }}</span>@if (fulfillment(o); as how) { <small>{{ how }}</small> }</div>
                         </div>
                       </td>
-                      <td class="lines">@for (line of o.lines; track $index) { <span>{{ lineText(line) }}</span> }</td>
-                      <td><b>{{ usd(total(o)) }}</b>@if (bs(o); as v) { <small>{{ v }}</small> }</td>
-                      <td>{{ o.paymentMethod?.name ?? 'Sin método' }}</td>
+                      <td class="lines">
+                        @for (line of o.lines; track $index) { <span>{{ lineText(line) }}</span> }
+                        @if (missing(o)) { <app-pill tone="amber">Falta decir qué compró</app-pill> }
+                        @else if (o.origin === 'payment') { <small>Armado desde el chat</small> }
+                      </td>
+                      <td>@if (missing(o)) { <b>—</b> } @else { <b>{{ usd(total(o)) }}</b>@if (bs(o); as v) { <small>{{ v }}</small> } }</td>
+                      <td>{{ payment(o) }}</td>
                       <td><app-pill [tone]="tone[o.status]" [dot]="true">{{ statusLabel[o.status] }}</app-pill></td>
                       <td class="row-actions" (click)="$event.stopPropagation()">
                         @if (o.status === 'payment_review' || o.status === 'awaiting_payment') {
@@ -113,7 +117,7 @@ const NO_METHOD = 'none';
                         }
                         <a class="icon-btn" [routerLink]="['/inbox', o.conversationId]" aria-label="Ver la conversación"><app-icon name="chat" /></a>
                         @if (o.status !== 'done' && o.status !== 'cancelled') {
-                          <button type="button" class="icon-btn danger" aria-label="Cancelar el pedido" [disabled]="actions.isRunning(o.id)" (click)="move(o, 'cancelled')"><app-icon name="x" /></button>
+                          <button type="button" class="icon-btn danger" [attr.aria-label]="toReview(o) ? 'No es un pago' : 'Cancelar el pedido'" [disabled]="actions.isRunning(o.id)" (click)="move(o, 'cancelled')"><app-icon name="x" /></button>
                         }
                       </td>
                     </tr>
@@ -171,6 +175,9 @@ export class OrdersPage {
   protected readonly statusLabel = ORDER_STATUS_LABEL;
   protected readonly tone = ORDER_STATUS_TONE;
   protected readonly lineText = lineText;
+  protected readonly fulfillment = fulfillmentText;
+  protected readonly missing = needsLines;
+  protected readonly toReview = isPaymentToReview;
   protected readonly allMethods = ALL_METHODS;
   protected readonly view = signal<View>('payment_review');
   protected readonly query = signal('');
@@ -238,8 +245,9 @@ export class OrdersPage {
     return stamp === formatTime(iso, timezone) ? `Hoy ${stamp}` : stamp;
   }
 
-  protected fulfillment(order: Order): string {
-    return order.fulfillment === 'pickup' ? 'Retira en la tienda' : `Delivery${order.zone ? ` · ${order.zone}` : ''}`;
+  /** Its method; without one, what the customer sent. */
+  protected payment(order: Order): string {
+    return order.paymentMethod?.name ?? (order.receiptCount ? 'Foto recibida' : 'Sin método');
   }
 
   protected total(order: Order): number {

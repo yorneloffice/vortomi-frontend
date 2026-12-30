@@ -44,7 +44,7 @@ import { OrdersRemote } from './orders-remote';
             <table class="data-table">
               <thead><tr><th>Método</th><th>Pedidos</th><th>Total del pedido</th><th>Debía llegar</th><th>Anotado como recibido</th></tr></thead>
               <tbody>
-                @for (g of c.byMethod; track g.paymentMethod?.id ?? 'none') {
+                @for (g of c.byMethod; track (g.paymentMethod?.id ?? 'none') + g.currency) {
                   <tr>
                     <td>{{ g.paymentMethod?.name ?? 'Sin método' }}</td>
                     <td>{{ g.count }}</td>

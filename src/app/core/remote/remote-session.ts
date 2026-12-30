@@ -65,8 +65,26 @@ export class RemoteSession {
     return me;
   }
 
+  /** The latest company asked for: an earlier one that answers late does not end the wait. */
+  private opening: Id | null = null;
+
   /** Loads everything the panel shows about one company. Fails as a whole: no half-loaded company. */
   async loadCompany(tenantId: Id): Promise<void> {
+    this.opening = tenantId;
+    this.company.fetching.set('loading');
+    const settle = (result: 'failed' | null) => {
+      if (this.opening === tenantId) this.company.fetching.set(result);
+    };
+    try {
+      await this.readCompany(tenantId);
+      settle(null);
+    } catch (error) {
+      settle('failed');
+      throw error;
+    }
+  }
+
+  private async readCompany(tenantId: Id): Promise<void> {
     const path = (resource: string) => this.api.company(tenantId, resource);
     const [member, team, channels, tags, stages, quickReplies, templates, settings] = await Promise.all([
       this.api.get<ApiMember>(path('me')),
@@ -126,6 +144,8 @@ export class RemoteSession {
 
   /** Signed out: nothing of the previous person stays in memory. */
   clear(): void {
+    this.opening = null;
+    this.company.fetching.set(null);
     this.directory.users.set([]);
     this.directory.tenants.set([]);
     this.directory.memberships.set([]);

@@ -75,7 +75,7 @@
     <div class="tabs" role="tablist" aria-label="Filtrar por estado">
       @for (t of tabs; track t.key) {
         <button type="button" role="tab" [attr.aria-selected]="tab() === t.key" [class.on]="tab() === t.key" (click)="tab.set(t.key)">
-          {{ t.label }}<span class="n">{{ tabCounts().get(t.key) }}</span>
+          {{ t.label }}@if (data.ready()) { <span class="n">{{ tabCounts().get(t.key) }}</span> }
         </button>
       }
     </div>

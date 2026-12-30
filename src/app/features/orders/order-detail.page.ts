@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { API_CONFIG } from '../../core/api/api-config';
 import { toApiFailure } from '../../core/api/api-error';
@@ -11,8 +11,9 @@ import { Pill } from '../../shared/ui/pill';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { OrderSaleReceipt } from '../receipts/order-sale-receipt';
 import { OrderActions } from './order-actions';
+import { OrderLinesForm } from './order-lines-form';
 import { OrderPaymentCheck } from './order-payment-check';
-import { ORDER_STATUS_LABEL, ORDER_STATUS_TONE, type OrderAction, lineCents, lineText, orderActions, orderTotalCents, toBs } from './orders.models';
+import { fulfillmentText, isPaymentToReview, needsLines, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, type OrderAction, lineCents, lineText, orderActions, orderTotalCents, toBs } from './orders.models';
 import { OrdersRemote } from './orders-remote';
 
 /** A receipt the customer sent, ready to show: its file lives in this tab only (an object URL). */
@@ -37,7 +38,7 @@ const REFRESH_MS = 30_000;
  */
 @Component({
   selector: 'app-order-detail-page',
-  imports: [Icon, OrderPaymentCheck, OrderSaleReceipt, Pill, RouterLink, Skeleton],
+  imports: [Icon, OrderLinesForm, OrderPaymentCheck, OrderSaleReceipt, Pill, RouterLink, Skeleton],
   template: `
     <header class="page-top">
       <div class="title">
@@ -52,8 +53,8 @@ const REFRESH_MS = 30_000;
           <a class="btn" [routerLink]="['/inbox', o.conversationId]"><app-icon name="chat" /><span>Ver conversación</span></a>
           @for (b of buttons(); track b.action) {
             <button type="button" class="btn" [class.btn--primary]="b.style === 'primary'" [class.btn--success]="b.style === 'success'"
-              [class.btn--ghost]="b.style === 'plain'" [disabled]="busy()" (click)="move(b.action)">
-              @if (b.action === 'confirm') { <app-icon name="check" /> }<span>{{ b.action === 'cancelled' ? 'Cancelar pedido' : b.label }}</span>
+              [class.btn--ghost]="b.style === 'plain'" [disabled]="busy() || (b.action === 'confirm' && !confirmable())" (click)="move(b.action)">
+              @if (b.action === 'confirm') { <app-icon name="check" /> }<span>{{ b.label === 'Cancelar' ? 'Cancelar pedido' : b.label }}</span>
             </button>
           }
         </div>
@@ -68,20 +69,27 @@ const REFRESH_MS = 30_000;
         <div class="layout">
           <div class="col">
             <section class="card pane">
-              <h2>Lo que pidió</h2>
-              <ul class="lines">
-                @for (line of o.lines; track $index) {
-                  <li><span>{{ lineText(line) }}</span><span>{{ usd(lineCents(line)) }}</span></li>
+              <div class="pane-top">
+                <h2>{{ o.origin === 'payment' ? 'Qué compró' : 'Lo que pidió' }}</h2>
+                @if (toReview() && !editing()) {
+                  <button type="button" class="btn btn--sm" (click)="correcting.set(true)"><app-icon name="edit" /><span>Corregir</span></button>
                 }
-                <li class="muted">
-                  @if (o.fulfillment === 'pickup') {
-                    <span>Retira en la tienda</span><span>—</span>
-                  } @else {
-                    <span>Delivery{{ o.zone ? ' · ' + o.zone : '' }}</span><span>{{ o.deliveryCents === null ? 'Por confirmar' : usd(o.deliveryCents) }}</span>
+              </div>
+              @if (editing()) {
+                <app-order-lines-form [order]="o" (touched)="correcting.set(true)" (saved)="linesSaved()" (closed)="correcting.set(false)" />
+              } @else if (missingLines()) {
+                <p class="no-receipt"><app-icon name="package" />No se anotó qué compró.</p>
+              } @else {
+                <ul class="lines">
+                  @for (line of o.lines; track $index) {
+                    <li><span>{{ lineText(line) }}</span><span>{{ usd(lineCents(line)) }}</span></li>
                   }
-                </li>
-                <li class="total"><span>Total</span><span>{{ usd(total()) }}@if (totalBs(); as bs) { <small>{{ bs }}</small> }</span></li>
-              </ul>
+                  @if (o.fulfillment) {
+                    <li class="muted"><span>{{ delivery(o) }}</span><span>{{ o.fulfillment === 'pickup' ? '—' : o.deliveryCents === null ? 'Por confirmar' : usd(o.deliveryCents) }}</span></li>
+                  }
+                  <li class="total"><span>Total</span><span>{{ usd(total()) }}@if (totalBs(); as bs) { <small>{{ bs }}</small> }</span></li>
+                </ul>
+              }
               @if (o.fulfillment === 'delivery' && o.deliveryCents === null) {
                 <p class="form-alert warn"><app-icon name="alert" />El costo del delivery no está en el total: confírmalo con el cliente.</p>
               }
@@ -154,6 +162,7 @@ const REFRESH_MS = 30_000;
     .col { display: flex; flex-direction: column; gap: 18px; }
     .pane { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
     .pane h2 { font-size: 16px; font-weight: 600; }
+    .pane-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .lines { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: var(--color-text-2); }
     .lines li { display: flex; justify-content: space-between; gap: 12px; }
     .lines .muted { color: var(--color-text-muted); }
@@ -193,8 +202,18 @@ export class OrderDetailPage {
   protected readonly buttons = computed(() => {
     const order = this.order();
     // The main action last, at the edge (mockup web-16): «Cancelar pedido», then «Confirmar» or «Completado».
-    return order ? [...orderActions(order.status)].reverse() : [];
+    return order ? [...orderActions(order)].reverse() : [];
   });
+  protected readonly delivery = fulfillmentText;
+  protected readonly toReview = computed(() => !!this.order() && isPaymentToReview(this.order()!));
+  protected readonly missingLines = computed(() => !!this.order() && needsLines(this.order()!));
+  /** «Corregir pedido», here or from the chat (?edit=1), or something typed in «Qué compró». */
+  protected readonly correcting = signal(inject(ActivatedRoute).snapshot.queryParamMap.has('edit'));
+  protected readonly editing = computed(() => this.toReview() && (this.correcting() || this.missingLines()));
+  private readonly linesForm = viewChild(OrderLinesForm);
+  private readonly paymentCheck = viewChild(OrderPaymentCheck);
+  /** A payment is confirmed once it says what was bought; what is typed but not saved yet counts. */
+  protected readonly confirmable = computed(() => (this.editing() ? !!this.linesForm()?.lines() : !this.missingLines()));
   /** Its move is in progress: the buttons wait, so nothing is sent twice. */
   protected readonly busy = computed(() => {
     const order = this.order();
@@ -227,11 +246,12 @@ export class OrderDetailPage {
     const list: string[] = [];
     if (referenceUsedIn.length) list.push(`Esta referencia ya está en ${orderList(referenceUsedIn)}. Puede ser un pago reutilizado.`);
     if (receiptUsedIn.length) list.push(`Este mismo comprobante ya llegó para ${orderList(receiptUsedIn)}.`);
-    if (shortBy) list.push(`Llegó menos de lo que cuesta el pedido: faltan ${formatAmount(Number(shortBy), o.paymentMethod?.currency ?? 'USD')}.`);
+    if (shortBy) list.push(`Llegó menos de lo que cuesta el pedido: faltan ${formatAmount(Number(shortBy), o.currency)}.`);
     return list;
   });
   protected readonly noReceiptText = computed(() => {
     const o = this.order();
+    if (o?.origin === 'payment') return 'La foto del pago está en el chat: WhatsApp no nos dejó copiarla aquí.';
     if (!o?.paymentMethod) return 'Este pedido no tiene método de pago: acuerda el pago con el cliente por el chat.';
     if (o.status === 'awaiting_payment') return 'El cliente aún no envía el comprobante. Cuando mande el capture por el chat, aparece aquí.';
     return 'Este pedido no tiene comprobante (por ejemplo, pago en efectivo).';
@@ -257,8 +277,15 @@ export class OrderDetailPage {
   }
 
   protected async move(action: OrderAction): Promise<void> {
+    // What was typed and not saved goes first, so confirming never leaves it behind.
+    if (action === 'confirm' && ((this.editing() && !(await this.linesForm()?.save())) || !((await this.paymentCheck()?.save()) ?? true))) return;
     const order = this.order();
     if (order && (await this.actions.run(order, action))) await this.load();
+  }
+
+  protected async linesSaved(): Promise<void> {
+    await this.load();
+    this.correcting.set(false);
   }
 
   protected async load(): Promise<void> {

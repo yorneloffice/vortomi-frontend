@@ -70,7 +70,7 @@
                 <app-select-menu label="Categoría" placeholder="Elige una categoría" [searchable]="categoryOptions().length > 7"
                   [options]="categoryOptions()" [value]="f.categoryId || null" (picked)="patch({ categoryId: $event })" />
                 <p class="field-hint">
-                  @if (!categories.list().length) { Todavía no hay categorías. }
+                  @if (categories.ready() && !categories.list().length) { Todavía no hay categorías. }
                   <a class="link" routerLink="/inventory/categories">Administrar categorías</a>
                 </p>
               </div>

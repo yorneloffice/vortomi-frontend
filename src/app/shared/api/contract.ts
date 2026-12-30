@@ -81,8 +81,10 @@ export interface ApiConversation {
   id: string;
   status: 'open' | 'resolved';
   assigneeIds: string[];
-  handoffReason: 'customer_asked' | 'purchase' | 'order_placed' | 'agent_unsure' | 'agent_error' | 'limit_reached' | 'catalog_unavailable' | 'media_received' | null;
+  handoffReason: 'customer_asked' | 'purchase' | 'order_placed' | 'agent_unsure' | 'agent_error' | 'limit_reached' | 'catalog_unavailable' | 'media_received' | 'topic_for_team' | 'payment_received' | null;
   handoffAt: string | null;
+  /** «Por atender»: what it needs from a person now. */
+  waiting?: { kind: 'payment' | 'handoff' | 'message'; since: string; answered: boolean } | null;
   /** The owner is answering from the WhatsApp Business app: the agent is quiet here until then. */
   agentPausedUntil?: string | null;
   agentPausedByUserId?: string | null;
@@ -107,6 +109,8 @@ export interface ApiMessage {
   status: 'pending' | 'sent' | 'delivered' | 'read' | 'failed' | null;
   /** Our copy of its file, when it brought one Vortomi keeps (photo, voice note, sticker, document). */
   media?: ApiMessageMedia | null;
+  /** Its file is already the receipt of an order. */
+  isPayment?: boolean;
 }
 
 export interface ApiMessageMedia {

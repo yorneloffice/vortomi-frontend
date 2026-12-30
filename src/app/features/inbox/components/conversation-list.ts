@@ -28,13 +28,12 @@ export class ConversationList {
   readonly selectedId = input<Id>();
   readonly filters = model.required<InboxFilters>();
 
-  /** "Sin asignar" is the admins' tray: an agent only ever sees conversations assigned to them. */
   protected readonly handoffLabel = HANDOFF_LABEL;
-  protected readonly views = computed<{ id: InboxView; label: string }[]>(() => [
+  protected readonly views: { id: InboxView; label: string }[] = [
+    { id: 'waiting', label: 'Por atender' },
     { id: 'mine', label: 'Mías' },
-    ...(this.session.isTenantAdmin() ? [{ id: 'unassigned' as const, label: 'Sin asignar' }] : []),
     { id: 'all', label: 'Todas' },
-  ]);
+  ];
 
   /** '' is "all": the filters keep null for it. */
   protected readonly channelOptions = computed<MenuOption[]>(() => [

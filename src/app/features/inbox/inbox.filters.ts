@@ -2,7 +2,7 @@
 // Visibility mirrors the permissions the backend will enforce; here it only drives what is shown.
 import type { Contact, Conversation, Id, Membership } from '../../shared/api/models';
 
-export type InboxView = 'mine' | 'unassigned' | 'all';
+export type InboxView = 'waiting' | 'mine' | 'all';
 
 export interface InboxFilters {
   view: InboxView;
@@ -34,8 +34,8 @@ function inView({ conversation }: InboxItem, view: InboxView, userId: Id | null)
   switch (view) {
     case 'mine':
       return conversation.status === 'open' && userId !== null && conversation.assigneeIds.includes(userId);
-    case 'unassigned':
-      return conversation.status === 'open' && conversation.assigneeIds.length === 0;
+    case 'waiting':
+      return !!conversation.waiting;
     case 'all':
       return true;
   }
@@ -64,8 +64,8 @@ export function applyFilters(items: InboxItem[], filters: InboxFilters, userId: 
 
 export function countByView(items: InboxItem[], userId: Id | null): ViewCounts {
   return {
+    waiting: items.filter((item) => inView(item, 'waiting', userId)).length,
     mine: items.filter((item) => inView(item, 'mine', userId)).length,
-    unassigned: items.filter((item) => inView(item, 'unassigned', userId)).length,
     all: items.length,
   };
 }

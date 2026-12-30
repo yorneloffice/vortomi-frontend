@@ -16,6 +16,7 @@ import { Icon, type IconName } from '../../shared/ui/icon';
 import { Pill } from '../../shared/ui/pill';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { Toaster } from '../../shared/ui/toaster';
+import { AlertSettingsCard } from '../alerts/alert-settings-card';
 import { ago } from '../platform/usage-overview.rules';
 import { AccountRemote } from './account.remote';
 import { ChangePasswordDialog } from './change-password.dialog';
@@ -33,7 +34,7 @@ type Session_ = ApiMyProfile['sessions'][number];
  */
 @Component({
   selector: 'app-profile-page',
-  imports: [Avatar, ChangePasswordDialog, ChangePhoneDialog, FieldError, FormField, Icon, Pill, Skeleton],
+  imports: [AlertSettingsCard, Avatar, ChangePasswordDialog, ChangePhoneDialog, FieldError, FormField, Icon, Pill, Skeleton],
   templateUrl: './profile.page.html',
   styleUrl: './profile.page.scss',
 })

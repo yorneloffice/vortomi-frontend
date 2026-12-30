@@ -192,7 +192,9 @@ export class CompanySettings {
   /** Where the company stands with the welcome, in one sentence. */
   protected readonly setupText = computed(() => {
     const status = this.setup.status();
-    const label = this.businessTypes.labelOf(status?.businessType ?? null, status?.businessTypeOther ?? '');
+    // Not read yet: nothing is said about the company.
+    if (!status) return 'Tres preguntas para dejar tu panel listo según tu negocio.';
+    const label = this.businessTypes.labelOf(status.businessType, status.businessTypeOther);
     return label
       ? `Rubro: ${label}. Vuelve a hacer las 3 preguntas y agrega lo que falte, sin tocar lo que ya tienes.`
       : 'Todavía no respondiste la bienvenida: 3 preguntas para dejar tu panel listo según tu negocio.';

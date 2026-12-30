@@ -20,6 +20,10 @@ const MESSAGES: Record<string, string> = {
   order_not_found: 'Ese pedido ya no existe o no lo puedes ver.',
   payment_reference_required: 'Escribe la referencia del pago antes de confirmar. Está en el detalle del pedido, junto al comprobante.',
   payment_reference_used: 'Esa referencia ya pagó otro pedido con el mismo método de pago. Revisa el comprobante antes de confirmar.',
+  order_not_editable: 'Lo que se compró en este pedido ya no se puede cambiar.',
+  order_without_lines: 'Falta decir qué compró. Complétalo en el pedido antes de confirmar.',
+  order_quantity: 'Esa cantidad no se puede vender así. Revisa el mínimo del producto o usa un número entero.',
+  not_a_payment_file: 'Solo se puede registrar como pago una foto o un documento que mandó el cliente.',
   payment_method_not_found: 'Ese método de pago ya no existe.',
   order_mismatch: 'La lista de métodos cambió mientras la ordenabas. Vuelve a intentarlo.',
 

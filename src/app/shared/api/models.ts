@@ -150,6 +150,8 @@ export interface Conversation {
   assigneeIds: Id[];
   /** The sales agent passed it to a person, and why; null while the agent may answer. */
   handoffReason?: HandoffReason | null;
+  /** «Por atender»: what it needs from a person now; null or absent: nothing. */
+  waiting?: Waiting | null;
   /** The owner is answering from the WhatsApp Business app: the agent is quiet here until then. */
   agentPausedUntil?: IsoDate | null;
   /** Who is answering: a member of the team, or null for the owner on the phone. */
@@ -160,6 +162,14 @@ export interface Conversation {
   unreadCount: number;
   /** End of the 24 h service window; null when the customer never wrote. */
   serviceWindowExpiresAt: IsoDate | null;
+}
+
+/** Why a conversation waits for a person: a payment to review, what the agent passed on, or a message without answer. */
+export interface Waiting {
+  kind: 'payment' | 'handoff' | 'message';
+  since: IsoDate;
+  /** Someone of the company wrote to the customer after that (a payment still has to be reviewed). */
+  answered: boolean;
 }
 
 export type MessageDirection = 'inbound' | 'outbound';
@@ -187,6 +197,8 @@ export interface Message {
   createdAt: IsoDate;
   /** The file it brought (mockup web-24); body is then its caption. Absent: no file. */
   media?: ChatMedia | null;
+  /** Its photo or document is already the receipt of an order. */
+  isPayment?: boolean;
 }
 
 export type ChatMediaKind = 'image' | 'audio' | 'sticker' | 'document' | 'video';
@@ -523,7 +535,7 @@ export interface AuditEntry {
 }
 
 /** Why the sales agent passed a conversation to a person (same codes as the server). */
-export type HandoffReason = 'customer_asked' | 'purchase' | 'order_placed' | 'agent_unsure' | 'agent_error' | 'limit_reached' | 'catalog_unavailable' | 'media_received' | 'topic_for_team';
+export type HandoffReason = 'customer_asked' | 'purchase' | 'order_placed' | 'agent_unsure' | 'agent_error' | 'limit_reached' | 'catalog_unavailable' | 'media_received' | 'topic_for_team' | 'payment_received';
 export type AgentTone = 'friendly' | 'formal' | 'brief';
 export type AgentSchedule = 'always' | 'after_hours';
 
@@ -668,23 +680,30 @@ export interface OrderLine {
   quantity: number;
   saleUnit: SaleUnit;
   unitPriceCents: number;
+  /** The product's version in Vortomi's inventory; null when it is not from there. */
+  variantId?: Id | null;
 }
 
 export interface Order {
   id: Id;
   code: string;
   status: OrderStatus;
+  /** 'payment': opened by a payment sent in the chat; without lines, what was bought is still missing. */
+  origin: 'agent' | 'payment';
   conversationId: Id;
   contactName: string | null;
   customerName: string;
-  fulfillment: 'pickup' | 'delivery';
+  /** Null: not agreed yet. */
+  fulfillment: 'pickup' | 'delivery' | null;
   zone: string | null;
   address: string | null;
   paymentMethod: { id: Id; name: string; type: PaymentMethodType; currency: PaymentCurrency } | null;
+  /** What the payment arrives in. */
+  currency: PaymentCurrency;
   notes: string;
   /** The bank reference of the payment, typed by whoever checked it (it goes on the receipt). */
   paymentReference: string | null;
-  /** What arrived, in the payment method's currency (dollars without a method): "1234.50". */
+  /** What arrived, in the order's currency: "1234.50". */
   receivedAmount: string | null;
   /** When and by whom the payment was confirmed; null while it is not sold. */
   confirmedAt: IsoDate | null;
@@ -705,7 +724,7 @@ export interface OrderDetail extends Order {
   receipts: { mediaId: Id; mimeType: string; sizeBytes: number; createdAt: IsoDate }[];
   /** Null until completed (or when the company gives none). Code null: the team uploaded its own. */
   saleReceipt: { code: string | null; createdAt: IsoDate } | null;
-  /** What should arrive, in the payment method's currency; null when it cannot be known. */
+  /** What should arrive, in the order's currency; null when it cannot be known. */
   expectedAmount: string | null;
   alerts: PaymentAlerts;
 }
